@@ -7,6 +7,7 @@
              or flip an output bit and watch the lamp/motor
      io      the big picture: field device -> input card -> CPU (your rung) -> output card -> lamp/motor
      scan    the scan cycle in slow motion: READ inputs -> SOLVE logic -> WRITE outputs
+     stopcmp side-by-side STOP wiring: NC+XIC (fail-safe) vs NO+XIO (dangerous if the wire breaks), plus a mismatch (NC+XIO)
    Specs are plain data, so lessons stay data-driven. */
 (function () {
 'use strict';
@@ -91,7 +92,8 @@ function challengeBox(ch) {
     const okBits = !ch.expect || Object.keys(ch.expect).every((k) => !!bits[k] === !!ch.expect[k]);
     const okFlip = !ch.flipped || st.flipped;
     const okRun = ch.running == null || !!st.running === !!ch.running;
-    if (okBits && okFlip && okRun) { el.done = true; el.dataset.done = '1'; el.querySelector('.wchal-ic').textContent = '✅'; el.querySelector('.wchal-t').innerHTML = LK(ch.doneText || 'Nice — you did it!'); }
+    const okCut = !ch.cutBoth || (st.leftBroken && st.rightBroken);
+    if (okBits && okFlip && okRun && okCut) { el.done = true; el.dataset.done = '1'; el.querySelector('.wchal-ic').textContent = '✅'; el.querySelector('.wchal-t').innerHTML = LK(ch.doneText || 'Nice — you did it!'); }
   };
   return el;
 }
@@ -311,7 +313,154 @@ function scanWidget(spec) {
   return { el, start: lp.start, stop: lp.stop, step: advance };
 }
 
-const TYPES = { ladder: ladderWidget, device: deviceWidget, io: ioWidget, scan: scanWidget };
+
+/* =================== stopcmp (STOP wiring comparison) ===================
+   Two (or three) live mini-circuits. Each side has field wiring (button → wire →
+   PLC input LED/bit) plus a rung driving a motor. A "Cut the wire" toggle forces
+   the input bit to 0. Left (NC+XIC) then fails safe; right (NO+XIO) keeps running. */
+function stopcmpWidget(spec) {
+  const core = C();
+  const KINDS = [
+    { kind: 'nc-xic', wiring: 'NC', instr: 'XIC', title: 'Recommended', sub: 'NC wiring + XIC in the rung', badge: 'fail-safe', badgeCls: 'ok' },
+    { kind: 'no-xio', wiring: 'NO', instr: 'XIO', title: 'Looks the same — until it breaks', sub: 'NO wiring + XIO in the rung', badge: 'not fail-safe', badgeCls: 'warn' }
+  ];
+  const MISMATCH = { kind: 'mismatch', wiring: 'NC', instr: 'XIO', title: 'Mismatch', sub: 'NC wiring + XIO in the rung', badge: "can't start", badgeCls: 'bad' };
+  const st = { leftBroken: false, rightBroken: false, mismatch: false };
+  const sides = [];
+
+  function makeSide(def) {
+    const tag = 'STOP', out = 'MOTOR';
+    const prog = buildProgram([{ logic: [def.instr + ':' + tag], outputs: ['OTE:' + out] }]);
+    const bits = core.newBits();
+    Object.keys(bits).forEach((k) => { if (!/\./.test(k)) bits[k] = false; });
+    const ctx = { readonly: true };
+    const ladderBox = h('div', { class: 'rungs wrungs mini' });
+    const vis = outputVisual({ tag: out, label: 'Motor', show: 'motor' });
+    const led = h('span', { class: 'wled', title: 'PLC input LED' });
+    const chip = bitChip(tag);
+    const wire = h('div', { class: 'wfw', 'data-broken': '0' },
+      h('span', { class: 'wfw-line' }), h('span', { class: 'wfw-x', 'aria-hidden': 'true' }, '✕'), h('span', { class: 'wfw-line' }),
+      h('span', { class: 'wfw-cap' }, 'wire to PLC'));
+    const svg = contactSVG(def.wiring === 'NC');
+    const status = h('div', { class: 'wside-st' });
+    const cutBtn = h('button', { type: 'button', class: 'btn sm wcut', 'data-act': 'cut', 'aria-pressed': 'false' }, '✂ Cut the wire');
+    let pressed = false, broken = false, P = null;
+    const ctl = inputControl({ tag, label: 'STOP', device: 'pb', wiring: def.wiring, color: 'red' }, (v) => { pressed = v; tick(); });
+    const el = h('div', { class: 'wside', 'data-kind': def.kind, 'data-wiring': def.wiring, 'data-instr': def.instr, 'data-broken': '0', 'data-pressed': '0', 'data-bit': '0', 'data-out': '0' },
+      h('div', { class: 'wside-h' },
+        h('div', {}, h('b', {}, def.title), h('span', { class: 'wside-sub' }, def.sub)),
+        h('span', { class: 'wside-badge ' + def.badgeCls }, def.badge)),
+      h('div', { class: 'wfield' },
+        h('div', { class: 'wfield-col' },
+          h('div', { class: 'wfield-t' }, 'In the field'),
+          ctl, svg,
+          h('span', { class: 'wcap' }, def.wiring === 'NC' ? 'NC contacts · closed at rest' : 'NO contacts · open at rest')),
+        wire,
+        h('div', { class: 'wincard' },
+          h('div', { class: 'wfield-t' }, 'PLC input'),
+          h('div', { class: 'wdev-bit' }, led, h('span', {}, 'input LED'), chip))),
+      h('div', { class: 'wladder' }, ladderBox),
+      h('div', { class: 'wouts' }, vis),
+      status, cutBtn);
+    cutBtn.addEventListener('click', () => { broken = !broken; tick(); });
+    function tick() {
+      const bit = broken ? false : (def.wiring === 'NC' ? !pressed : !!pressed);
+      bits[tag] = bit;
+      P = core.scanProgram(prog, bits, SCAN);
+      core.applyPower(ctx, P);
+      const outOn = !!bits[out];
+      vis.set(outOn);
+      led.classList.toggle('on', bit);
+      chip.set(bit);
+      svg.setBridge(def.wiring === 'NC' ? !pressed : !!pressed);
+      if (broken) svg.classList.add('cut'); else svg.classList.remove('cut');
+      el.dataset.broken = broken ? '1' : '0';
+      el.dataset.pressed = pressed ? '1' : '0';
+      el.dataset.bit = bit ? '1' : '0';
+      el.dataset.out = outOn ? '1' : '0';
+      wire.dataset.broken = broken ? '1' : '0';
+      wire.classList.toggle('from-device', def.wiring === 'NC' ? !pressed : !!pressed);
+      wire.classList.toggle('on', !broken && bit);
+      cutBtn.setAttribute('aria-pressed', broken ? 'true' : 'false');
+      cutBtn.textContent = broken ? '🔧 Repair the wire' : '✂ Cut the wire';
+      const hazard = broken && def.kind === 'no-xio' && outOn;
+      el.dataset.hazard = hazard ? '1' : '0';
+      let msg;
+      if (def.kind === 'mismatch') {
+        msg = broken
+          ? 'Wire cut: bit = 0, so this XIO now <b>passes</b> — the motor would run with no one at the button. The pairing is already wrong.'
+          : (pressed
+            ? 'STOP pressed: NC bit drops to 0, so XIO <b>passes</b> and the motor starts. That is backwards.'
+            : 'At rest the NC bit is 1, so XIO <b>blocks</b>. The motor can never start. The contact must match the wiring.');
+      } else if (broken) {
+        msg = def.kind === 'nc-xic'
+          ? 'Wire cut: bit = 0, XIC blocks, motor <b>stops</b>. You notice immediately (it won’t start). That is [[fail-safe]].'
+          : 'Wire cut: bit stays 0, XIO still passes, motor <b>keeps running</b>. Pressing STOP does nothing. Dangerous!';
+      } else if (pressed) {
+        msg = def.kind === 'nc-xic'
+          ? 'STOP pressed: bit = 0, XIC blocks, motor OFF.'
+          : 'STOP pressed: bit = 1, XIO blocks, motor OFF. Same as the left — in normal use.';
+      } else {
+        msg = def.kind === 'nc-xic'
+          ? 'At rest: bit = 1, XIC passes, motor ON.'
+          : 'At rest: bit = 0, XIO passes, motor ON. Behaves the same as the left — until a wire breaks.';
+      }
+      status.innerHTML = LK(msg);
+    }
+    core.renderRungs(ladderBox, prog, ctx);
+    tick();
+    return {
+      el, tick,
+      get broken() { return broken; },
+      kind: def.kind
+    };
+  }
+
+  const left = makeSide(KINDS[0]), right = makeSide(KINDS[1]);
+  sides.push(left, right);
+  const row = h('div', { class: 'wcmp-sides' }, left.el, right.el);
+  const misBtn = h('button', { type: 'button', class: 'btn sm wmismatch', 'data-act': 'mismatch', 'aria-pressed': 'false' }, 'Show mismatch: NC wiring + XIO');
+  let mismatch = null;
+  const chal = challengeBox(Object.assign({ text: 'Cut the wire on both sides and compare what happens.', cutBoth: true,
+    doneText: 'That’s the difference: NC + XIC fails safe. NO + XIO keeps running — and STOP no longer works.' }, spec.challenge || {}));
+  const el = h('div', { class: 'wgt wgt-stopcmp', 'data-widget': 'stopcmp', 'data-mismatch': '0' },
+    row, h('div', { class: 'wcmp-tools' }, misBtn), chal);
+
+  function sync() {
+    st.leftBroken = left.broken;
+    st.rightBroken = right.broken;
+    st.mismatch = !!mismatch;
+    if (chal) chal.check({}, st);
+  }
+  // wrap ticks so challenge updates (cut toggles already call side.tick)
+  misBtn.addEventListener('click', () => {
+    if (!mismatch) {
+      mismatch = makeSide(MISMATCH);
+      row.append(mismatch.el);
+      st.mismatch = true;
+      misBtn.textContent = 'Hide the mismatch';
+      misBtn.setAttribute('aria-pressed', 'true');
+      el.dataset.mismatch = '1';
+    } else {
+      mismatch.el.remove();
+      mismatch = null;
+      st.mismatch = false;
+      misBtn.textContent = 'Show mismatch: NC wiring + XIO';
+      misBtn.setAttribute('aria-pressed', 'false');
+      el.dataset.mismatch = '0';
+    }
+    sync();
+  });
+  const lp = loop(() => {
+    // keep power-flow animation fresh and pick up cut/press state for the challenge
+    sides.forEach((s) => s.tick());
+    if (mismatch) mismatch.tick();
+    sync();
+  });
+  return { el, start: lp.start, stop: lp.stop };
+}
+
+const TYPES = { ladder: ladderWidget, device: deviceWidget, io: ioWidget, scan: scanWidget, stopcmp: stopcmpWidget };
 function create(spec) {
   const fn = TYPES[spec && spec.type];
   if (!fn) throw new Error('widgets: unknown widget type ' + (spec && spec.type));

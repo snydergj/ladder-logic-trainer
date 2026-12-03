@@ -5,17 +5,19 @@ LadderLessons.register({
   id: 'lesson-01',
   title: 'What is a PLC? Your first rung',
   subtitle: 'Inputs, outputs, the scan, rails and rungs — then one button lights one lamp.',
-  minutes: 15,
+  minutes: 18,
   objectives: [
     'Say what a PLC is and what inputs and outputs are',
     'Explain the scan: read inputs, solve the rungs, write outputs',
     'Name the parts of a ladder: power rails, rungs, contacts and coils',
     'Use XIC (Examine If Closed) and OTE (Output Energize) to make one button light one lamp',
-    'Tell a normally open (NO) button from a normally closed (NC) one'
+    'Tell a normally open (NO) button from a normally closed (NC) one',
+    'Explain why a STOP button is wired NC and programmed with XIC (fail-safe)'
   ],
   terms: ['plc', 'io', 'input', 'output', 'field-device', 'cpu', 'hmi', 'program', 'ladder-logic', 'bit', 'tag', 'true-false', 'scan', 'scan-time', 'ms',
     'power-rail', 'rung', 'rung-condition', 'power-flow', 'instruction', 'contact', 'coil', 'xic', 'ote', 'xio', 'pb', 'momentary', 'maintained', 'no', 'nc',
-    'normally', 'lamp', 'motor', 'sensor', 'energized', 'run-mode', 'image-table', 'discrete', 'simulator'],
+    'normally', 'lamp', 'motor', 'sensor', 'energized', 'run-mode', 'image-table', 'discrete', 'simulator',
+    'fail-safe', 'wire-break', 'e-stop', 'safety-relay'],
 
   slides: [
     { id: 'welcome', type: 'intro', short: 'Start', trail: false,
@@ -158,7 +160,7 @@ LadderLessons.register({
         { kind: 'pb', wiring: 'NO', label: 'START', tag: 'START_PB', color: 'green' },
         { kind: 'pb', wiring: 'NC', label: 'STOP', tag: 'STOP_PB', color: 'red' }],
         tryIt: ['Press each button. Watch the contacts move and the input bit change.', 'Notice: the NC button reads <b>1</b> when nobody is touching it!'] },
-      usedFor: 'START buttons are usually NO. STOP buttons are usually NC, for safety — Lessons 2 and 6 explain why.',
+      usedFor: 'START buttons are usually NO. STOP buttons are usually NC, for safety — the next slide shows why, and Lessons 2 and 6 go further.',
       analogy: 'NO is like a doorbell: nothing happens until you push. NC is like the switch in a fridge door: the circuit is on until the closing door pushes it open.',
       dos: ['Always ask “is this device NO or NC?” before writing its rung.'],
       donts: ['Don’t assume 1 means “pressed”. For an NC button, 1 means NOT pressed.'],
@@ -178,20 +180,42 @@ LadderLessons.register({
       donts: ['Don’t worry if this feels backwards. Lesson 2 is all about XIO and NC devices.'],
       terms: ['xio', 'xic'] },
 
+
+    { id: 'stop-wiring', short: 'STOP wiring',
+      title: 'Why a STOP button uses XIC, not XIO',
+      abbr: [['NC', 'Normally Closed'], ['XIC', 'Examine If Closed'], ['XIO', 'Examine If Open'], ['E-stop', 'Emergency stop']],
+      lead: 'The contact in the program matches the <b>bit you want to see</b>, not the label on the button: [[XIC]] = pass when the bit is 1, [[XIO]] = pass when the bit is 0. An [[NC]] STOP is closed at rest, so its bit is already 1 — that is why the rung uses XIC. Press both STOP buttons: they behave the same. Then cut a wire.',
+      widget: { type: 'stopcmp',
+        tryIt: ['Hold STOP on each side — both motors drop. Let go and they run again.',
+          '✂ Cut the wire on the recommended side (left). The motor stops and will not start. That is [[fail-safe]].',
+          'Repair it, then cut the wire on the right. The motor keeps running, and STOP does nothing. That is the hazard.',
+          'Open “Show mismatch” to see NC wiring with an XIO contact: the motor can never start.'] },
+      usedFor: 'Use [[NC]] field wiring + [[XIC]] in the program for STOP buttons, overload (OL) contacts, limit or guard “OK” signals, and anything where losing the signal must stop the machine — you get [[fail-safe]] behaviour and [[wire-break]] detection. [[NO]] wiring + [[XIO]] is acceptable only for non-safety, non-critical signals where a broken wire does not create a hazard, or when you cannot change existing field wiring (document it). Real [[E-stops|e-stop]] are hardwired [[safety relays|safety-relay]] (or a safety PLC), not just a normal input and a rung.',
+      analogy: 'A fire-alarm loop is closed all the time: cut the wire and the alarm sounds (or the machine stops). A doorbell is the opposite: cut the wire and you can never ring it — and you might not notice until you need it.',
+      dos: ['Match the contact to the bit you want: XIC when the safe/healthy state is bit = 1, XIO when it is bit = 0.',
+        'Wire STOP, overloads and guard “OK” signals NC, and use XIC, so a broken wire stops the machine and you notice immediately.',
+        'If you must keep existing NO wiring and an XIO contact, write it down so the next person is not surprised.'],
+      donts: ['Don’t pick XIO just because the button is labelled STOP. XIO means “pass when the bit is 0”, not “this is a stop”.',
+        'Don’t use NO + XIO for a stop or any signal where a broken wire would leave a hazard: the machine can keep running, and pressing STOP will do nothing.',
+        'Don’t treat a regular PLC STOP input as a real [[E-stop|e-stop]]. Emergency stops go through certified safety hardware.'],
+      note: 'This slide is a first look. Lesson 2 goes deeper on XIO; Lesson 6 covers overloads, auto-restart and E-stop hardware.',
+      terms: ['xic', 'xio', 'nc', 'no', 'fail-safe', 'wire-break', 'e-stop', 'safety-relay'] },
+
     { id: 'recap', type: 'summary', short: 'Recap', trail: false,
       title: 'Recap: you know the basics',
-      lead: 'Everything from this lesson in one place. Next: a short quiz (7 questions, you need 6), then you build the rung yourself in the simulator.',
+      lead: 'Everything from this lesson in one place. Next: a short quiz (8 questions, you need 7), then you build the rung yourself in the simulator.',
       keyPoints: [
         'A [[PLC]] reads [[inputs|input]], runs your rungs, and sets [[outputs|output]] — over and over. That loop is the [[scan]].',
         'Every input and output is a [[bit]]: 1 = ON = TRUE, 0 = OFF = FALSE. Its name is a [[tag]].',
         'Ladder logic sits between two [[power rails|power-rail]]. Each [[rung]] is one IF … THEN rule.',
         '[[XIC]] ‑| |‑ passes power when its bit is 1. [[OTE]] ‑( )‑ turns its bit on while power reaches it.',
-        '[[NO]] = open at rest (bit 0). [[NC]] = closed at rest (bit 1). [[XIO]] ‑|/|‑ is the “NOT” contact.'],
+        '[[NO]] = open at rest (bit 0). [[NC]] = closed at rest (bit 1). [[XIO]] ‑|/|‑ is the “NOT” contact.',
+        'A STOP is wired [[NC]] and programmed with [[XIC]] so a [[wire-break]] stops the machine ([[fail-safe]]). Don’t pick XIO just because the button says STOP.'],
       body: '<table class="abbr-table"><tr><th>Short</th><th>Stands for</th></tr>' +
         '<tr><td>PLC</td><td>Programmable Logic Controller</td></tr><tr><td>I/O</td><td>Inputs / Outputs</td></tr><tr><td>CPU</td><td>Central Processing Unit</td></tr>' +
         '<tr><td>HMI</td><td>Human-Machine Interface</td></tr><tr><td>PB</td><td>PushButton</td></tr><tr><td>NO / NC</td><td>Normally Open / Normally Closed</td></tr>' +
         '<tr><td>XIC</td><td>Examine If Closed</td></tr><tr><td>XIO</td><td>Examine If Open</td></tr><tr><td>OTE</td><td>Output Energize</td></tr><tr><td>ms</td><td>millisecond</td></tr></table>',
-      terms: ['plc', 'io', 'scan', 'bit', 'tag', 'power-rail', 'rung', 'xic', 'ote', 'xio', 'no', 'nc', 'hmi'] }
+      terms: ['plc', 'io', 'scan', 'bit', 'tag', 'power-rail', 'rung', 'xic', 'ote', 'xio', 'no', 'nc', 'hmi', 'fail-safe'] }
   ],
 
   quiz: {
@@ -199,9 +223,6 @@ LadderLessons.register({
       { type: 'mcq', prompt: 'What does <b>PLC</b> stand for?', answer: 'Programmable Logic Controller',
         wrong: ['Power Line Circuit', 'Personal Logic Computer', 'Programmed Lamp Controller'],
         explain: 'A [[PLC]] is a Programmable Logic Controller: a tough little computer that reads inputs, runs your program and sets outputs.' },
-      { type: 'mcq', prompt: 'A START pushbutton on a machine is a PLC…', answer: 'Input — it tells the PLC something',
-        wrong: ['Output — the PLC turns it on', 'Power rail', 'Coil'],
-        explain: 'Buttons, switches and sensors are [[inputs|input]]: they bring information INTO the PLC. Lamps and motors are outputs.' },
       { type: 'symbol', symbol: 'XIC', answer: 'XIC — Examine If Closed (passes power when its bit is 1)',
         wrong: ['OTE — Output Energize (a coil)', 'XIO — Examine If Open (passes power when its bit is 0)', 'A power rail'],
         explain: 'Two plain bars ‑| |‑ = [[XIC]]. Add a slash ‑|/|‑ and it becomes XIO. Round brackets ‑( )‑ are a coil (OTE).' },
@@ -216,7 +237,15 @@ LadderLessons.register({
         explain: 'The [[scan]] is an endless loop: READ inputs, SOLVE rungs top to bottom and left to right, WRITE outputs. Then repeat — every few milliseconds.' },
       { type: 'mcq', prompt: 'Nobody is touching a <b>normally open (NO)</b> pushbutton. What is its input bit?', answer: '0 — its contacts are open at rest',
         wrong: ['1 — its contacts are closed at rest', '1, but only while the PLC is in STOP', 'It has no bit until it is pressed'],
-        explain: '“Normally” = at rest. A [[NO]] button is open at rest, so no current flows and its bit is 0. Press it and the bit becomes 1. (An NC button is the opposite.)' }
+        explain: '“Normally” = at rest. A [[NO]] button is open at rest, so no current flows and its bit is 0. Press it and the bit becomes 1. (An NC button is the opposite.)' },
+      { type: 'mcq', prompt: 'Why is a STOP button usually wired <b>NC</b> (normally closed) and programmed with an <b>XIC</b> contact?',
+        answer: 'If the wire breaks, the input bit goes to 0 and the machine stops (fail-safe)',
+        wrong: ['Because XIC means “stop”', 'So the motor can never start until STOP is pressed', 'NC buttons only work with XIC, even on a START'],
+        explain: 'An [[NC]] STOP is closed at rest, so its bit is 1 and [[XIC]] passes. Pressing STOP — or a [[wire-break]] — makes the bit 0, the XIC blocks, and the machine stops. That is [[fail-safe]]. The contact matches the bit you want to see (1 = healthy), not the label on the button.' },
+      { type: 'mcq', prompt: 'A STOP is wired <b>NO</b> and the rung uses <b>XIO</b>. The wire to the button breaks. What happens?',
+        answer: 'The machine keeps running, and pressing STOP does nothing — dangerous',
+        wrong: ['The machine stops immediately (fail-safe)', 'The PLC shuts itself off', 'The bit becomes 1, so XIO stops the motor'],
+        explain: 'A broken wire leaves the input at 0. [[XIO]] passes when the bit is 0, so the rung stays true. Pressing STOP cannot change a cut wire, so the button is dead. This pairing is only acceptable for non-critical signals, and must be documented. Use NC + XIC for stops.' }
     ]
   },
 
