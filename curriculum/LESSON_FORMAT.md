@@ -162,7 +162,24 @@ Field device → wire → PLC (input card LED, CPU with the rung drawn small, ou
 
 Three phase cards (READ / SOLVE / WRITE) light up in turn; input memory, the rung, output memory and the real output update only in their phase. Buttons: Pause/Play, Step, Real speed / Slow motion.
 
-### 5.6 Symbol keys (`slide.symbol`, glossary `symbol`, quiz `symbol`)
+### 5.6 `stopcmp` — STOP wiring comparison (fail-safe)
+
+```js
+{ type: 'stopcmp',
+  tryIt: ['Hold STOP on each side…', 'Cut the wire on the left…'],
+  challenge: { text: 'Cut the wire on both sides and compare.', cutBoth: true, doneText: '…' } }
+```
+
+Two live mini-circuits side by side, each with a field-wiring view (STOP pushbutton → wire → PLC input LED and bit) plus its rung driving a motor:
+
+* **Left (recommended):** STOP wired NC + XIC. At rest bit = 1, motor ON; press STOP → bit 0, motor OFF.
+* **Right:** STOP wired NO + XIO. Same behaviour in normal use.
+* **✂ Cut the wire** on each side: NC+XIC fails safe (motor stops / can’t start); NO+XIO keeps running and STOP does nothing (dangerous).
+* **Show mismatch:** NC wiring + XIO — the motor can never start at rest (the contact must match the wiring).
+
+Test hooks: `.wgt-stopcmp[data-mismatch]`, `.wside[data-kind="nc-xic"|"no-xio"|"mismatch"][data-bit][data-out][data-broken][data-pressed][data-hazard]`, `[data-act="cut"]`, `[data-act="mismatch"]`. Challenge option `cutBoth: true` completes when both main sides have been cut. Reuse this widget (or link to `#lesson/1/s/stop-wiring`) in Lesson 2 and Lesson 6 rather than rebuilding the comparison.
+
+### 5.7 Symbol keys (`slide.symbol`, glossary `symbol`, quiz `symbol`)
 
 `XIC XIO OTE OTL OTU TON TOF RTO CTU CTD RES ONS EQU GRT LES BRANCH RAILS RUNG PB_NO PB_NC SW_NO SW_NC LAMP MOTOR HORN` — drawn by `LadderSymbols.svg(key)` in `glossary-ui.js`. Add a new key there (a small SVG drawing function) if a lesson needs one.
 
@@ -286,7 +303,7 @@ module.exports = async function (ctx) {
 };
 ```
 
-Useful selectors/APIs: `#deck[data-slide]`, `#slideNext`, `#slidePrev`, `#slideCounter`, `.dots .dot`, `.wgt-ladder[data-running]`, `.wout[data-tag][data-v]`, `.wdev[data-tag][data-v]`, `.wgt-io[data-out]`, `.wgt-scan[data-phase][data-out]`, `.wbit[data-bit][data-v]`, `.wchal[data-done]`, `#glossPop`, `#glossPanel`, `window.LadderLessons.{get(n), show(i), progress(), manifest()}`, `window.LadderTrainer.{gradeProgram(prog, id), getBits(), loadSolution(), loadBroken(), quiz.correctIndex()}`.
+Useful selectors/APIs: `#deck[data-slide]`, `#slideNext`, `#slidePrev`, `#slideCounter`, `.dots .dot`, `.wgt-ladder[data-running]`, `.wout[data-tag][data-v]`, `.wdev[data-tag][data-v]`, `.wgt-io[data-out]`, `.wgt-scan[data-phase][data-out]`, `.wgt-stopcmp`, `.wside[data-kind][data-bit][data-out][data-broken]`, `.wbit[data-bit][data-v]`, `.wchal[data-done]`, `#glossPop`, `#glossPanel`, `window.LadderLessons.{get(n), show(i), progress(), manifest()}`, `window.LadderTrainer.{gradeProgram(prog, id), getBits(), loadSolution(), loadBroken(), quiz.correctIndex()}`.
 
 Screenshot numbering: continue from the highest number already in `screenshots-demo/` (never overwrite older numbers with different content).
 

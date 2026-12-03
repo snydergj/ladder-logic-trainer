@@ -14,7 +14,7 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 | 3 | 2026-12-05 | AND logic: contacts in series | `l3-*` — guard door AND start → lamp/motor | — | planned |
 | 4 | 2026-12-06 | OR logic: parallel branches | `l4-*` — two stations, either lights the lamp | — | planned |
 | 5 | 2026-12-07 | Start/Stop with a seal-in | **`seal`** (existing scenario 1) | — | planned |
-| 6 | 2026-12-08 | Stop buttons, overloads & fail-safe wiring | `l6-*` — STOP + OL + broken-wire test | wire-break toggle (optional) | planned |
+| 6 | 2026-12-08 | Stop buttons, overloads & fail-safe wiring | `l6-*` — STOP + OL + broken-wire test | reuse `stopcmp` widget from L1 | planned |
 | 7 | 2026-12-09 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-*` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | planned |
 | 8 | 2026-12-10 | Internal bits, memory & the one-coil rule | `l8-*` — RUN_REQ memory bit drives two outputs | internal-bit rows in dynamic I/O | planned |
 | 9 | 2026-12-11 | Timers I: TON on-delay | `l9-*` — lamp on 3 s after a switch | — (TON exists) | planned |
@@ -35,19 +35,20 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 ---
 
 ## Lesson 1 — What is a PLC? Your first rung · 2026-12-03 · **done**
-**Objectives:** say what a PLC is; tell inputs from outputs; explain the scan (read → solve → write); name rails, rungs, contacts, coils; build XIC START_PB → OTE LAMP; tell NO from NC.
-**New symbols/terms:** PLC, CPU, I/O, input, output, field device, HMI, program, ladder logic, bit, tag, TRUE/FALSE, scan, scan time, ms, image table, power rail, rung, rung condition, power flow, instruction, contact, coil, XIC, OTE, (preview) XIO, PB, momentary, maintained, NO, NC, “normally”, pilot light, motor, sensor, energized, RUN/STOP mode, discrete.
-**Slide outline (13):** 1 Welcome (finished rung to poke) · 2 What is a PLC? · 3 Inputs (+ bits & tags) · 4 Outputs (+ HMI) · 5 The scan · 6 Power rails · 7 A rung (IF … THEN) · 8 XIC contact · 9 OTE coil · 10 Your first rung · 11 NO vs NC buttons · 12 Sneak peek: flip XIC ⇄ XIO · 13 Recap + abbreviation table.
-**Interactive widgets:** `ladder` (rung with START + lamp), `io` (button → input card → CPU → output card → lamp), `device` (momentary PB vs maintained switch; output bits for lamp/motor; NO vs NC buttons), `scan` (slow-motion READ/SOLVE/WRITE with step + real-speed), `ladder` with RUN/STOP switch (rails, empty rung), `ladder` with `flip:true`.
-**Quiz (7, pass 6):** PLC stands for; is a START button an input or output; identify XIC symbol; identify OTE symbol; "will LAMP turn on?" (START_PB = 1); scan order; NO button at rest → bit 0.
+**Objectives:** say what a PLC is; tell inputs from outputs; explain the scan (read → solve → write); name rails, rungs, contacts, coils; build XIC START_PB → OTE LAMP; tell NO from NC; explain why a STOP is wired NC and programmed with XIC (fail-safe).
+**New symbols/terms:** PLC, CPU, I/O, input, output, field device, HMI, program, ladder logic, bit, tag, TRUE/FALSE, scan, scan time, ms, image table, power rail, rung, rung condition, power flow, instruction, contact, coil, XIC, OTE, (preview) XIO, PB, momentary, maintained, NO, NC, “normally”, pilot light, motor, sensor, energized, RUN/STOP mode, discrete, fail-safe, wire-break, E-stop, safety relay (preview).
+**Slide outline (14):** 1 Welcome (finished rung to poke) · 2 What is a PLC? · 3 Inputs (+ bits & tags) · 4 Outputs (+ HMI) · 5 The scan · 6 Power rails · 7 A rung (IF … THEN) · 8 XIC contact · 9 OTE coil · 10 Your first rung · 11 NO vs NC buttons · 12 Sneak peek: flip XIC ⇄ XIO · 13 Why STOP uses XIC (live NC+XIC vs NO+XIO, cut-the-wire, mismatch) · 14 Recap + abbreviation table.
+**Interactive widgets:** `ladder` (rung with START + lamp), `io` (button → input card → CPU → output card → lamp), `device` (momentary PB vs maintained switch; output bits for lamp/motor; NO vs NC buttons), `scan` (slow-motion READ/SOLVE/WRITE with step + real-speed), `ladder` with RUN/STOP switch (rails, empty rung), `ladder` with `flip:true`, `stopcmp` (side-by-side STOP wiring with field view, cut-the-wire, mismatch).
+**Quiz (8, pass 7):** PLC stands for; identify XIC symbol; identify OTE symbol; "will LAMP turn on?" (START_PB = 1); scan order; NO button at rest → bit 0; why NC + XIC for STOP (fail-safe); NO + XIO wire-break is dangerous.
 **Build:** `l1-lamp` — wire XIC START_PB → OTE LAMP. Checks: idle off · press → on · release → off · press again → on. Hints for XIO-instead-of-XIC, no condition, missing coil, untagged part.
 
 ## Lesson 2 — Normally closed devices & the XIO contact · 2026-12-04 · planned
-**Objectives:** explain why an NC device reads 1 at rest; use XIO to mean “NOT”; avoid the “XIO on an NC stop button” double-negative trap; read the truth table of XIC vs XIO.
-**New symbols/terms:** XIO (Examine If Open) in full, NC device in full, truth table, NOT logic, “examine on / examine off”, double negative, limit switch (NC), E-stop (mention only).
-**Slide outline:** recap of XIC (1 slide) → NC device wiring (current flows at rest) → bit = 1 at rest → XIO symbol → XIO + NO button (lamp on until pressed) → XIC + NC button (same behaviour!) → XIO + NC button (the double negative — lamp on only when pressed) → truth table XIC/XIO × bit 0/1 → real uses (“machine stopped” lamp, door-open alarm) → recap.
-**Widgets:** `device` NO vs NC side-by-side; `ladder` two rungs `XIC:SW → OTE:A` and `XIO:SW → OTE:B` with one switch; `ladder` with `flip:true` and an NC pushbutton input (`wiring:'NC'`); challenge “make LAMP light only while STOP is pressed”.
-**Quiz ideas:** NC button at rest bit; XIO symbol; run-Q: XIO with bit 0; run-Q: XIC on NC button pressed; which pair behaves the same; truth table gap-fill (mcq).
+**Objectives:** explain why an NC device reads 1 at rest; use XIO to mean “NOT”; read the truth table of XIC vs XIO; apply XIO to a “machine stopped” lamp and other “NOT” uses.
+**New symbols/terms:** XIO (Examine If Open) in full, NC device in full, truth table, NOT logic, “examine on / examine off”, double negative, limit switch (NC).
+**Builds on L1 (do not duplicate):** Lesson 1 already has the live STOP wiring comparison (`stopcmp`: NC+XIC vs NO+XIO, cut-the-wire, mismatch). Open with a short recap of that slide (reuse the widget or link to `#lesson/1/s/stop-wiring`) — do not rebuild the fail-safe / broken-wire comparison here. Then go deeper on XIO itself.
+**Slide outline:** recap L1 STOP wiring (1 short slide, reuse `stopcmp`) → NC device wiring (current flows at rest) → bit = 1 at rest → XIO symbol in full → XIO + NO button (lamp on until pressed) → truth table XIC/XIO × bit 0/1 → the double negative (XIO + NC — lamp on only when pressed) as a “why the contact must match” reminder, not a new stop-wiring lesson → real uses (“machine stopped” lamp, door-open alarm) → recap.
+**Widgets:** reuse `stopcmp` once as a recap; `device` NO vs NC; `ladder` two rungs `XIC:SW → OTE:A` and `XIO:SW → OTE:B` with one switch; `ladder` with `flip:true` and an NC pushbutton input (`wiring:'NC'`); challenge “make LAMP light only while STOP is pressed”.
+**Quiz ideas:** NC button at rest bit; XIO symbol; run-Q: XIO with bit 0; run-Q: XIC on NC button pressed; which pair behaves the same; truth table gap-fill (mcq). Leave the “broken STOP wire / fail-safe” questions to L1 (already there) and L6 (deeper).
 **Build:** `l2-stopped-lamp` — inputs: `RUN_SW` (switch NO); outputs: `STOPPED_LAMP` (red). Lamp on whenever RUN_SW is off (XIO RUN_SW). Checks: idle → lamp on; switch on → off; off again → on.
 
 ## Lesson 3 — AND logic: contacts in series · 2026-12-05 · planned
@@ -75,11 +76,12 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 **Build:** **existing scenario `seal`** (`build: { scenario: 'seal', … }`). Keep its old Learn/Quiz pages working as the practice version. When opened from the lesson, the lesson bar replaces the old stepper.
 
 ## Lesson 6 — Stop buttons, overloads & fail-safe wiring · 2026-12-08 · planned
-**Objectives:** explain fail-safe; why STOP is NC + XIC; add an overload (OL) contact; know that E-stops are hardwired safety, not just PLC logic.
-**New symbols/terms:** fail-safe, broken wire, OL (overload relay), trip/reset, E-stop, safety relay (mention), auto-restart hazard.
-**Slide outline:** what if the STOP wire breaks? (NO vs NC comparison) → NC + XIC = fail-safe → overload relay → OL contact in series → no auto-restart after reset → E-stop is hardware → recap.
-**Widgets:** `device` NC button with a “cut the wire” toggle (needs a small widget option `wireBreak:true` — add to `device`), `ladder` seal-in + OL switch (`OL` input `wiring:'NC'`, device 'switch' labelled TRIP).
-**Quiz:** broken NC wire → bit?; why XIC for NC STOP; OL purpose; e-stop hardwired.
+**Objectives:** apply fail-safe thinking to a start/stop + overload circuit; add an overload (OL) contact in series; explain why a tripped OL must not auto-restart; know that E-stops are hardwired safety, not just PLC logic.
+**New symbols/terms:** OL (overload relay) in full, trip/reset, auto-restart hazard; deeper look at E-stop and safety relays (previewed in L1).
+**Builds on L1 (do not duplicate):** the NC+XIC vs NO+XIO comparison, cut-the-wire demo and “contact matches the bit, not the label” rule already live on Lesson 1’s `stopcmp` slide (also embedded on the seal-in learn page). Reuse that widget or link to `#lesson/1/s/stop-wiring` as a recap — do not rebuild the side-by-side from scratch. Then go deeper.
+**Slide outline:** recap L1 `stopcmp` (1 short slide) → put STOP on a real seal-in rung → overload relay (what it is) → OL contact in series (also NC + XIC) → trip and no auto-restart after reset → E-stop is hardware / safety relays (why a PLC rung is not enough) → recap.
+**Widgets:** reuse `stopcmp`; `ladder` seal-in + OL switch (`OL` input `wiring:'NC'`, device 'switch' labelled TRIP), with the existing cut-the-wire idea applied to STOP or OL if useful.
+**Quiz:** OL purpose; where OL goes; no auto-restart after reset; e-stop is hardwired. (L1 already asks why NC+XIC and what a broken NO+XIO wire does — don’t repeat those verbatim.)
 **Build:** `l6-safe-motor` — START_PB, STOP_PB (NC), OL (NC) → MOTOR with seal-in. Checks like scenario 1 + OL trip + no restart.
 
 ## Lesson 7 — Latch & unlatch (OTL/OTU) vs seal-in · 2026-12-09 · planned

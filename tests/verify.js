@@ -62,6 +62,13 @@ const runQuiz = async (pg, rights, shotAt) => {
   ok(!(titles.some((x) => x.includes('TON'))), 'scenario 1 reading has no timer content');
   const learnTxt = await page.textContent('#learnBody');
   ok(/Examine If Closed/.test(learnTxt) && /Examine If Open/.test(learnTxt) && /NC \(normally closed\)/.test(learnTxt) && /fail-safe/.test(learnTxt), 'reading explains XIC/XIO wording, NC devices and fail-safe STOP');
+  ok(await page.locator('#learnBody .lcard[data-sec="stopxic"] .wgt-stopcmp').count() === 1, 'seal learn page embeds the live STOP wiring comparison next to the existing explanation');
+  ok(await page.locator('#learnBody .lcard[data-sec="stopxic"] a[href="#lesson/1/s/stop-wiring"]').count() === 1, 'seal learn page links to the Lesson 1 STOP wiring slide');
+  ok((await page.getAttribute('#learnBody .wside[data-kind="nc-xic"]', 'data-out')) === '1' && (await page.getAttribute('#learnBody .wside[data-kind="no-xio"]', 'data-out')) === '1', 'learn-page widget: both motors ON at rest');
+  await page.click('#learnBody .wside[data-kind="nc-xic"] [data-act="cut"]'); await page.waitForTimeout(100);
+  ok((await page.getAttribute('#learnBody .wside[data-kind="nc-xic"]', 'data-out')) === '0' && (await page.getAttribute('#learnBody .wside[data-kind="nc-xic"]', 'data-broken')) === '1', 'learn-page widget: cut NC+XIC wire → motor stops (fail-safe)');
+  await page.click('#learnBody .wside[data-kind="no-xio"] [data-act="cut"]'); await page.waitForTimeout(100);
+  ok((await page.getAttribute('#learnBody .wside[data-kind="no-xio"]', 'data-out')) === '1' && (await page.getAttribute('#learnBody .wside[data-kind="no-xio"]', 'data-hazard')) === '1', 'learn-page widget: cut NO+XIO wire → motor keeps running (dangerous)');
   await quiet(page); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(shots, '10-learn-seal-infographic.png'), fullPage: true });
   await page.click('#stepper button[data-step="build"]', { force: true });   // aria-disabled, but still clickable
@@ -498,8 +505,13 @@ const runQuiz = async (pg, rights, shotAt) => {
   const titlesL1 = await lpg.evaluate(() => window.LadderLessons.get(1).slides.map((s) => s.short));
   const order = ['PLC', 'Inputs', 'Outputs', 'Scan', 'Power rails', 'Rung', 'XIC contact', 'OTE coil', 'First rung'].map((k) => titlesL1.indexOf(k));
   ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), 'Lesson 1 slides flow like a program builds: PLC → inputs → outputs → scan → rails → rung → XIC → OTE → first rung');
+  const stopAt = titlesL1.indexOf('STOP wiring'), noNcAt = titlesL1.indexOf('NO vs NC'), flipAt = titlesL1.indexOf('Flip it');
+  ok(stopAt > noNcAt && stopAt > flipAt && stopAt < titlesL1.length - 1, 'STOP wiring slide sits after NO vs NC and Flip it, before the recap');
   await lpg.click('#lessonStepper button[data-step="build"]', { force: true });
   ok(await curSlide() === 1 && await lpg.locator('#toast.show').count() === 1, 'Build step locked until the quiz is passed');
+  await lpg.goto(url + '#lesson/1/s/stop-wiring');
+  await lpg.waitForSelector('#lessonBody .slide[data-id="stop-wiring"]');
+  ok(await curSlide() === stopAt + 1 && await lpg.locator('#lessonBody .wgt-stopcmp').count() === 1, 'deep link #lesson/1/s/stop-wiring opens that slide');
   await lpg.goto(url + '#lesson/1/build');
   await lpg.waitForFunction(() => location.hash === '#lesson/1/quiz');
   ok(await lpg.evaluate(() => document.body.dataset.view) === 'lesson', 'deep link to a locked build redirects to the quiz');
@@ -604,6 +616,15 @@ const runQuiz = async (pg, rights, shotAt) => {
   await quiet(mv); await mv.waitForTimeout(150);
   await mv.screenshot({ path: path.join(shots, '28-lesson-vertical-widget-540x960.png') });
   await mv.mouse.up();
+  await mv.goto(url + '#lesson/1/s/stop-wiring');
+  await mv.waitForSelector('.slide[data-id="stop-wiring"] .wgt-stopcmp');
+  await mv.click('.wside[data-kind="nc-xic"] [data-act="cut"]');
+  await mv.click('.wside[data-kind="no-xio"] [data-act="cut"]');
+  await mv.waitForTimeout(150);
+  ok((await mv.getAttribute('.wside[data-kind="nc-xic"]', 'data-out')) === '0' && (await mv.getAttribute('.wside[data-kind="no-xio"]', 'data-out')) === '1', 'vertical: cut-the-wire — NC+XIC stops, NO+XIO keeps running');
+  ok(await mv.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'vertical: STOP wiring slide has no horizontal overflow');
+  await quiet(mv); await mv.waitForTimeout(150);
+  await mv.screenshot({ path: path.join(shots, '31-lesson1-stop-wiring-vertical-540x960.png') });
   await mv.close();
 
   ok(errors.length === 0, 'no console errors during whole run' + (errors.length ? ': ' + errors.join(' | ') : ''));

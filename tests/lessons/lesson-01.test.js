@@ -11,7 +11,7 @@ module.exports = async function (ctx) {
   await go(1);
   ok((await attr('.wout[data-tag="LAMP"]', 'data-v')) === '0' && (await attr('.wchal', 'data-done')) === '0', 'L1 s1: lamp off at rest, challenge open');
   await hold('.wpb[data-tag="START_PB"]');
-  ok((await attr('.wout[data-tag="LAMP"]', 'data-v')) === '1' && await page.locator('.wrungs .cell.coil[data-out="1"]').count() === 1 && await page.locator('.wrungs .cell.contact[data-closed="1"]').count() === 1,
+  ok((await attr('.wout[data-tag="LAMP"]', 'data-v')) === '1' && await page.locator('#lessonBody .wrungs .cell.coil[data-out="1"]').count() === 1 && await page.locator('#lessonBody .wrungs .cell.contact[data-closed="1"]').count() === 1,
     'L1 s1: holding START → contact closes, coil energizes, lamp lights (real scan engine)');
   await up();
   ok((await attr('.wout[data-tag="LAMP"]', 'data-v')) === '0' && (await attr('.wchal', 'data-done')) === '1', 'L1 s1: release → lamp off; challenge marked done');
@@ -85,15 +85,48 @@ module.exports = async function (ctx) {
   // slide 12: flip XIC <-> XIO
   await go(12);
   ok((await attr('.wout[data-tag="LAMP"]', 'data-v')) === '0', 'L1 s12: XIC, nothing pressed → lamp off');
-  await page.click('.wrungs .cell.flippable'); await page.waitForTimeout(150);
+  await page.click('#lessonBody .wrungs .cell.flippable'); await page.waitForTimeout(150);
   ok((await page.textContent('.wrungs .cell.contact .instr')) === 'XIO' && (await attr('.wout[data-tag="LAMP"]', 'data-v')) === '1', 'L1 s12: tap the contact → flips to XIO; lamp turns ON with nothing pressed');
   await hold('.wpb[data-tag="START_PB"]');
   ok((await attr('.wout[data-tag="LAMP"]', 'data-v')) === '0' && (await attr('.wchal', 'data-done')) === '1', 'L1 s12: XIO + START held → lamp OFF; challenge done');
   await quiet(page); await page.waitForTimeout(100);
   await page.screenshot({ path: path.join(shots, '21-lesson1-slide-flip-xio.png') });
   await up();
-  await page.click('.wrungs .cell.flippable'); await page.waitForTimeout(100);
+  await page.click('#lessonBody .wrungs .cell.flippable'); await page.waitForTimeout(100);
   ok((await page.textContent('.wrungs .cell.contact .instr')) === 'XIC', 'L1 s12: tap again → back to XIC');
+
+  // slide 13: STOP wiring comparison (NC+XIC vs NO+XIO, cut the wire, mismatch)
+  await go(13);
+  const left = '#lessonBody .wside[data-kind="nc-xic"]', right = '#lessonBody .wside[data-kind="no-xio"]';
+  ok(await page.locator('#lessonBody .wgt-stopcmp').count() === 1 && (await attr('#lessonBody .wgt-stopcmp', 'data-mismatch')) === '0', 'L1 s13: side-by-side STOP comparison widget is on the slide');
+  ok((await attr(left, 'data-bit')) === '1' && (await attr(left, 'data-out')) === '1', 'L1 s13: NC+XIC at rest → bit 1, motor ON');
+  ok((await attr(right, 'data-bit')) === '0' && (await attr(right, 'data-out')) === '1', 'L1 s13: NO+XIO at rest → bit 0, motor ON (same behaviour)');
+  await hold(left + ' .wpb');
+  ok((await attr(left, 'data-bit')) === '0' && (await attr(left, 'data-out')) === '0' && (await attr(right, 'data-out')) === '1', 'L1 s13: press left STOP → that motor drops; the other side still runs');
+  await up();
+  ok((await attr(left, 'data-out')) === '1', 'L1 s13: release left STOP → motor back ON');
+  await hold(right + ' .wpb');
+  ok((await attr(right, 'data-bit')) === '1' && (await attr(right, 'data-out')) === '0' && (await attr(left, 'data-out')) === '1', 'L1 s13: press right STOP → that motor drops; the left side still runs');
+  await up();
+  await page.click(left + ' [data-act="cut"]'); await page.waitForTimeout(100);
+  ok((await attr(left, 'data-broken')) === '1' && (await attr(left, 'data-bit')) === '0' && (await attr(left, 'data-out')) === '0', 'L1 s13: cut the NC+XIC wire → bit 0, motor stops (fail-safe)');
+  await hold(left + ' .wpb');
+  ok((await attr(left, 'data-out')) === '0', 'L1 s13: after the NC wire is cut, pressing STOP cannot start the motor');
+  await up();
+  await page.click(right + ' [data-act="cut"]'); await page.waitForTimeout(100);
+  ok((await attr(right, 'data-broken')) === '1' && (await attr(right, 'data-bit')) === '0' && (await attr(right, 'data-out')) === '1' && (await attr(right, 'data-hazard')) === '1', 'L1 s13: cut the NO+XIO wire → motor keeps running (dangerous)');
+  await hold(right + ' .wpb');
+  ok((await attr(right, 'data-out')) === '1', 'L1 s13: after the NO wire is cut, pressing STOP does nothing — motor stays on');
+  await up();
+  ok((await attr('#lessonBody .wchal', 'data-done')) === '1', 'L1 s13: cutting both wires completes the challenge');
+  await quiet(page); await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(shots, '30-lesson1-slide-stop-wiring.png') });
+  await page.click('#lessonBody .wgt-stopcmp [data-act="mismatch"]'); await page.waitForTimeout(100);
+  const mis = '#lessonBody .wside[data-kind="mismatch"]';
+  ok((await attr('.wgt-stopcmp', 'data-mismatch')) === '1' && (await attr(mis, 'data-bit')) === '1' && (await attr(mis, 'data-out')) === '0', 'L1 s13: mismatch (NC+XIO) at rest → bit 1, motor can never start');
+  await hold(mis + ' .wpb');
+  ok((await attr(mis, 'data-bit')) === '0' && (await attr(mis, 'data-out')) === '1', 'L1 s13: mismatch — pressing STOP actually starts the motor (contact does not match the wiring)');
+  await up();
 
   // glossary popover on a slide
   await go(8);
