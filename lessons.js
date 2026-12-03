@@ -99,7 +99,11 @@ function loadAll() {
 function setView(v) {
   const prev = document.body.dataset.view;
   document.body.dataset.view = v;
-  if (prev === 'sim' && v !== 'sim' && C.isRunning()) C.setRunning(false);
+  if (prev === 'sim' && v !== 'sim') {
+    if (C.isRunning()) C.setRunning(false);
+    if (window.LadderLearn && window.LadderLearn.stopAll) window.LadderLearn.stopAll();
+    const learn = $('#learnBody'); if (learn) learn.replaceChildren();
+  }
   if (v !== 'lesson') { stopWidget(); const lb = $('#lessonBody'); if (lb) lb.replaceChildren(); }   // no stale slide/quiz DOM (ids) behind other views
   if (v !== 'sim') delete document.body.dataset.lesson;
   const sub = $('#subTitle');
@@ -233,6 +237,13 @@ function renderSlide(L, i) {
   bindSwipe(stage);
   if (cur.widget) cur.widget.start();
 }
+function slideIndex(L, tok) {
+  if (tok == null || tok === '') return 0;
+  const n = parseInt(tok, 10);
+  if (String(n) === String(tok) && n > 0) return n - 1;
+  const i = L.slides.findIndex((s) => s.id === tok);
+  return i >= 0 ? i : 0;
+}
 function show(i) {
   if (!cur) return;
   const N = cur.L.slides.length;
@@ -336,7 +347,7 @@ function route() {
     }
     C.lessonCtx = null;
     stopWidget();
-    const i = parts[2] === 's' ? (parseInt(parts[3], 10) || 1) - 1 : (lp(n).slide || 0);
+    const i = parts[2] === 's' ? slideIndex(L, parts[3]) : (lp(n).slide || 0);
     cur = { n, L, i: 0, widget: null, step };
     setView('lesson');
     if (step === 'quiz') renderLessonQuiz(L); else show(i);

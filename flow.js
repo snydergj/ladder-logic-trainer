@@ -46,8 +46,9 @@ function setStep(next, opts) {
   if (STEPS.indexOf(next) < 0) return false;
   if (next === 'build' && !unlocked(id)) { C.toast('🔒 Pass the quiz (80%) to unlock the simulator — or use “skip to build”.'); return false; }
   step = next; document.body.dataset.step = next;
+  if (step === 'learn' && next !== 'learn' && Learn.stopAll) Learn.stopAll();
   if (next === 'learn') {
-    const body = $('#learnBody'); body.replaceChildren(Learn.build(id));
+    const body = $('#learnBody'); if (Learn.stopAll) Learn.stopAll(); body.replaceChildren(Learn.build(id));
     body.append(h('div', { class: 'learn-cta' },
       h('button', { type: 'button', class: 'btn primary', id: 'toQuiz', onclick: () => { entry(id).learn = true; save(); setStep('quiz'); } }, 'I\'ve read it — take the quiz →'),
       h('span', { class: 'muted small' }, '8 questions · 80% unlocks the simulator')));

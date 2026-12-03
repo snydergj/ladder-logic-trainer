@@ -200,8 +200,10 @@ const BASIC = [
     text: '<b>NO (normally open)</b> is open at rest and closes when pressed: bit is <b>0</b> at rest, <b>1</b> when pressed — typical START buttons. <b>NC (normally closed)</b> is closed at rest and opens when pressed: bit is <b>1</b> at rest, <b>0</b> when pressed — typical STOP buttons, overload relays and guard switches.',
     analogy: 'NO is a doorbell: nothing happens until you push. NC is a string holding a spring-loaded flap shut: pull or cut the string and the flap opens.' },
   { id: 'stopxic', wide: true, fig: 'stopxic', title: 'Why STOP is XIC on an NC button', short: 'NC button → bit is 1 at rest → XIC passes until STOP is pressed (or the wire breaks).',
-    text: 'An NC STOP button is closed at rest, so its bit is <b>1</b> at rest. <b>XIC passes when the bit is 1</b>, so power flows until someone presses STOP — or the wire breaks, or a terminal loosens: all of those make the bit <b>0</b> and stop the motor, which is <b>fail-safe</b>. Using XIO would block the rung at rest, so the motor could never start — the classic beginner mistake. XIC/XIO read the <i>bit</i>, not how the device looks.',
-    analogy: 'A dead-man\'s rope: the lamp stays on only while the rope is intact. Cut it, or let it fray through, and the lamp goes out safely.' }
+    text: 'The contact in the program matches the <b>bit you want to see</b>, not the label on the button: <b>XIC = pass when the bit is 1</b>, <b>XIO = pass when the bit is 0</b>. An NC STOP is closed at rest, so its bit is already 1 — that is why the rung uses XIC. Press STOP on both live circuits below: they behave the same in normal use. Then cut a wire. <b>NC + XIC fails safe</b> (the motor stops and you notice immediately). <b>NO + XIO keeps running</b>, and pressing STOP does nothing — dangerous. The mismatch toggle (NC wiring + XIO) shows the motor can never start: the contact must match the wiring. Use NC + XIC for stops, overloads and guard “OK” signals. NO + XIO is only for non-critical signals, or existing wiring you cannot change (document it). Real E-stops are hardwired safety relays, not just a PLC rung.',
+    analogy: 'A dead-man\'s rope: the lamp stays on only while the rope is intact. Cut it, or let it fray through, and the lamp goes out safely.',
+    widget: { type: 'stopcmp' },
+    link: { href: '#lesson/1/s/stop-wiring', label: 'Open the Lesson 1 slide (interactive comparison) →' } }
 ];
 const TIMER = [
   { id: 'ton', fig: 'ton', title: 'TON — Timer On-Delay', short: '',
@@ -224,6 +226,8 @@ const TIMER = [
     analogy: 'A truck\'s backup beeper: it beeps first, and only then does the truck start moving.' }
 ];
 
+const live = [];
+function stopAll() { live.forEach((w) => { try { w.stop(); } catch (_) {} }); live.length = 0; }
 function card(sec, n, compact) {
   const c = h('article', { class: 'lcard' + (sec.wide ? ' wide' : '') + (compact ? ' compact' : ''), 'data-sec': sec.id });
   c.append(h('div', { class: 'lhead' }, h('span', { class: 'lnum' }, String(n)), h('h3', {}, sec.title)));
@@ -231,6 +235,15 @@ function card(sec, n, compact) {
   if (compact) c.append(h('p', { class: 'ltext' }, sec.short));
   else {
     c.append(h('p', { class: 'ltext', html: sec.text }));
+    if (sec.widget && window.LadderWidgets) {
+      try {
+        const w = window.LadderWidgets.create(sec.widget);
+        c.append(h('div', { class: 'learn-widget' }, w.el));
+        live.push(w);
+        w.start();
+      } catch (e) { console.error('learn widget failed:', e); }
+    }
+    if (sec.link) c.append(h('p', { class: 'lmore' }, h('a', { href: sec.link.href }, sec.link.label)));
     c.append(h('p', { class: 'lanalogy' }, h('b', {}, '🧠 Analogy · '), sec.analogy));
   }
   return c;
@@ -242,6 +255,7 @@ function defs() {
 }
 
 function build(scId) {
+  stopAll();
   const root = h('div', { class: 'learn' });
   root.append(defs());
   const isHorn = scId === 'horn';
@@ -266,5 +280,5 @@ function build(scId) {
   }
   return root;
 }
-window.LadderLearn = { build, has: (id) => id === 'seal' || id === 'horn', content: { BASIC, TIMER } };
+window.LadderLearn = { build, stopAll, has: (id) => id === 'seal' || id === 'horn', content: { BASIC, TIMER } };
 })();
