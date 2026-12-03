@@ -76,7 +76,13 @@ function ensureInit() {
   tg.addEventListener('change', () => { prog.tips = tg.checked; save(); Tips.setEnabled(tg.checked); C.toast(tg.checked ? 'Pro tips on' : 'Pro tips off'); });
 }
 
-C.hooks.onScenario = (id) => { ensureInit(); setStep(unlocked(id) ? 'build' : 'learn', { noScroll: true }); };
+C.hooks.onScenario = (id) => {
+  ensureInit();
+  // Opened as a lesson's build exercise (lessons.js sets C.lessonCtx): the lesson deck + quiz already did Learn/Quiz.
+  if (C.lessonCtx && C.lessonCtx.scenario === id) { step = 'build'; document.body.dataset.step = 'build'; renderStepper(); return; }
+  if (C.SCENARIOS[id] && C.SCENARIOS[id].io && !Learn.has(id)) { step = 'build'; document.body.dataset.step = 'build'; renderStepper(); return; }   // lesson-only scenario opened directly
+  setStep(unlocked(id) ? 'build' : 'learn', { noScroll: true });
+};
 C.hooks.tip = (name) => { if (step === 'build') Tips.trigger(name); };
 
 const T = window.LadderTrainer || (window.LadderTrainer = {});

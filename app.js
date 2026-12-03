@@ -84,11 +84,21 @@ function serializeProgram(program) {  // plain JSON without internal ids — wha
    last scan's). P = power map used for highlighting.
    --------------------------------------------------------------------- */
 function newPhys() { return { START: false, STOP: false, OLTRIP: false }; }
+const EXTRA_BITS = {};            // rest values for tags used by registered (lesson) scenarios
 function newBits() {
-  return { START_PB: false, STOP_PB: true, OL: true, MOTOR: false, HORN: false, RUN_REQ: false,
-    'T1.EN': false, 'T1.TT': false, 'T1.DN': false, 'T1.ACC': 0 };
+  return Object.assign({ START_PB: false, STOP_PB: true, OL: true, MOTOR: false, HORN: false, RUN_REQ: false,
+    'T1.EN': false, 'T1.TT': false, 'T1.DN': false, 'T1.ACC': 0 }, EXTRA_BITS);
 }
-function applyPhys(phys, bits) {
+/* Physical state -> input bits.
+   Built-in scenarios (seal/horn) use phys.START / STOP / OLTRIP.
+   Registered scenarios with an `io` block use phys[<input tag>] = true while the device is ACTUATED
+   (pressed / switched on); the bit is that value for NO wiring and the inverse for NC wiring. */
+function applyPhys(phys, bits, scn) {
+  scn = scn || SCENARIOS[curId];
+  if (scn && scn.io) {
+    for (const inp of scn.io.inputs) bits[inp.tag] = inp.wiring === 'NC' ? !phys[inp.tag] : !!phys[inp.tag];
+    return;
+  }
   bits.START_PB = !!phys.START;     // NO pushbutton: TRUE while held
   bits.STOP_PB = !phys.STOP;        // NC-wired: TRUE at rest, FALSE while pressed
   bits.OL = !phys.OLTRIP;           // NC overload: TRUE when healthy
@@ -137,9 +147,9 @@ function scanProgram(program, bits, dt) {
   }
   return P;
 }
-function stepPLC(program, bits, phys, n) {
+function stepPLC(program, bits, phys, n, scn) {
   let P;
-  for (let i = 0; i < n; i++) { applyPhys(phys, bits); P = scanProgram(program, bits, SCAN_MS); }
+  for (let i = 0; i < n; i++) { applyPhys(phys, bits, scn); P = scanProgram(program, bits, SCAN_MS); }
   return P;
 }
 
@@ -475,7 +485,38 @@ const SCENARIOS = {
     keys: 'Keys: hold <kbd>S</kbd> = START · hold <kbd>X</kbd> = STOP'
   }
 };
-const SCENARIO_ORDER = ['seal', 'horn'];
+const SCENARIO_ORDER = ['seal', 'horn'];   // shown as tabs ("practice scenarios"); lesson-only scenarios are not
+
+/* registerScenario(def): data-driven scenarios, used by lesson build exercises (see curriculum/LESSON_FORMAT.md).
+   def = { id, title, brief, palette, contactTags, coilTags, timerTags?, io:{inputs:[…], outputs:[…]},
+           checks, hints?|diagnose?, solution(), broken()?, solHTML?, solNote?, okTail?, next?, lesson? } */
+function registerScenario(def) {
+  if (!def || !def.id || !def.io || !Array.isArray(def.checks)) throw new Error('registerScenario: needs id, io and checks');
+  const io = { inputs: def.io.inputs || [], outputs: def.io.outputs || [] };
+  io.inputs.forEach((i) => { EXTRA_BITS[i.tag] = i.wiring === 'NC'; });
+  io.outputs.forEach((o) => { if (!(o.tag in EXTRA_BITS)) EXTRA_BITS[o.tag] = false; });
+  const hints = def.hints || {};
+  const keys = io.inputs.filter((i) => i.key).map((i) => (i.device === 'switch' ? 'press ' : 'hold ') + '<kbd>' + i.key.toUpperCase() + '</kbd> = ' + i.label);
+  const scn = Object.assign({
+    tab: def.title, hash: def.id, palette: ['XIC', 'XIO', 'OTE'], timerTags: [],
+    contactTags: io.inputs.map((i) => i.tag), coilTags: io.outputs.map((o) => o.tag),
+    diagnose: (id, a, failed) => { const hnt = hints[id]; const t = typeof hnt === 'function' ? hnt(a, failed) : hnt; return t || 'This check failed. ' + (failed && failed.saw ? failed.saw : ''); },
+    broken: def.solution, solTitle: 'Solution', solHTML: '', solNote: '',
+    blockedText: (r) => 'Can\'t test this yet — the setup step <b>"' + r.failed.label + '"</b> didn\'t work. Fix the earlier checks first.',
+    skippedText: 'Optional.',
+    lint: (a) => {
+      const l = [], seen = {};
+      a.coils.forEach((c) => { if (c.tag) seen[c.tag] = (seen[c.tag] || 0) + 1; });
+      Object.keys(seen).forEach((t) => { if (seen[t] > 1) l.push('<code>' + t + '</code> is driven by more than one coil ("double coil"). Only the last one evaluated wins.'); });
+      return l;
+    },
+    okTail: 'nice work.', nextOK: () => def.next || 'Head back to the lesson list for the next lesson.',
+    keys: keys.length ? 'Keys: ' + keys.join(' · ') : ''
+  }, def, { io });
+  SCENARIOS[def.id] = scn;
+  if (!(def.id in programs)) programs[def.id] = null;
+  return scn;
+}
 
 /* ---------------------------------------------------------------------
    6. GRADER + TUTOR
@@ -497,7 +538,7 @@ function runChecks(program, scId) {
       if (st.waitFor) {
         const w = st.waitFor; let elapsed = w.offset || 0, hit = false, budget = 0;
         while (budget < w.maxMs) {
-          stepPLC(program, bits, phys, 1); elapsed += SCAN_MS; budget += SCAN_MS;
+          stepPLC(program, bits, phys, 1, scn); elapsed += SCAN_MS; budget += SCAN_MS;
           if (bits[w.tag] === w.val) { hit = true; break; }
           if (budget % 500 === 0) frame(st, st.label + ' (' + (elapsed / 1000).toFixed(1) + ' s)', true, '', { ghost: true });
         }
@@ -510,7 +551,7 @@ function runChecks(program, scId) {
       } else {
         const total = st.ms != null ? st.ms : SETTLE_SCANS * SCAN_MS, scans = Math.max(1, Math.ceil(total / SCAN_MS));
         for (let i = 0; i < scans; i++) {
-          stepPLC(program, bits, phys, 1);
+          stepPLC(program, bits, phys, 1, scn);
           if (scans >= 20 && i < scans - 1 && (i + 1) % 10 === 0) frame(st, st.label + ' (' + (((i + 1) * SCAN_MS) / 1000).toFixed(1) + ' s)', true, '', { ghost: true });
         }
         const bad = st.expects.filter((e) => typeof e.val === 'boolean' ? !!bits[e.tag] !== e.val : bits[e.tag] !== e.val);
@@ -863,6 +904,7 @@ function updateTimerRow(bits) {
 }
 function updateIO(bits, phys) {
   $$('[data-bit]').forEach((el) => { const v = bits[el.dataset.bit]; el.dataset.v = v01(v); el.querySelector('b').textContent = v ? '1' : '0'; });
+  if (sc().io) return updateDynIO(bits, phys);
   $('#startBtn').classList.toggle('pressed', !!phys.START);
   $('#stopBtn').classList.toggle('pressed', !!phys.STOP);
   $('#olToggle').checked = !!phys.OLTRIP;
@@ -877,6 +919,62 @@ function updateIO(bits, phys) {
   $('#lampRed').classList.toggle('lit', !on);
   $('#lampAmber').classList.toggle('lit', curId === 'horn' ? horn : !!phys.OLTRIP);
   updateTimerRow(bits);
+}
+
+/* ---- dynamic I/O panel + panel-style plant for registered scenarios ---- */
+const OUT_WORD = { lamp: ['ON', 'OFF'], motor: ['RUNNING', 'STOPPED'], horn: ['SOUNDING', 'OFF'] };
+function plantDevice(o) {
+  const show = o.show || 'lamp';
+  if (show === 'motor') return h('div', { class: 'pdev motor', 'data-out': o.tag }, h('div', { class: 'pmotor' }, h('i'), h('i'), h('i')), h('b', {}, o.label || o.tag), h('span', { class: 'pst' }, 'STOPPED'));
+  if (show === 'horn') return h('div', { class: 'pdev horn', 'data-out': o.tag }, h('div', { class: 'phorn' }, '📢'), h('b', {}, o.label || o.tag), h('span', { class: 'pst' }, 'OFF'));
+  return h('div', { class: 'pdev lamp c-' + (o.color || 'green'), 'data-out': o.tag }, h('div', { class: 'plamp' }), h('b', {}, o.label || o.tag), h('span', { class: 'pst' }, 'OFF'));
+}
+function plantInput(i) {
+  const cls = i.device === 'switch' ? 'pin sw' : 'pin pbtn c-' + (i.color || (i.wiring === 'NC' ? 'red' : 'green'));
+  return h('div', { class: cls, 'data-in': i.tag }, h('div', { class: 'pcap' }), h('b', {}, i.label || i.tag), h('span', { class: 'pst' }, i.device === 'switch' ? 'OFF' : 'not pressed'));
+}
+function renderDynIO() {
+  const S_ = sc(), io = S_.io, box = $('#ioDyn'), pl = $('#plantDyn');
+  box.replaceChildren(); pl.replaceChildren();
+  $('#plant').classList.toggle('dyn-mode', !!io);
+  if (!io) return;
+  io.inputs.forEach((i) => {
+    let ctl;
+    if (i.device === 'switch') {
+      const cb = h('input', { type: 'checkbox', 'data-tag': i.tag, 'aria-label': i.label + ' switch' });
+      cb.addEventListener('change', () => { if (replaying) return; live.phys[i.tag] = cb.checked; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); });
+      ctl = h('label', { class: 'switch dyn' }, cb, h('span', { class: 'track' }, h('span', { class: 'knob' })), h('em', {}, 'OFF'));
+    } else {
+      ctl = h('button', { type: 'button', class: 'pb ' + ((i.color || (i.wiring === 'NC' ? 'red' : 'green')) === 'red' ? 'stop' : 'start'), 'data-tag': i.tag, 'aria-label': i.label + ' pushbutton, hold to press' }, i.label, h('small', {}, 'hold'));
+      holdButton(ctl, i.tag);
+    }
+    box.append(h('div', { class: 'io-row dyn' }, h('div', { class: 'io-label' }, h('code', {}, i.tag), h('span', {}, i.desc || ((i.device === 'switch' ? 'switch' : 'pushbutton') + ' · ' + (i.wiring || 'NO')))),
+      ctl, h('div', { class: 'bit', 'data-bit': i.tag }, h('i'), h('b', {}, '0'))));
+    pl.append(plantInput(i));
+  });
+  io.outputs.forEach((o) => {
+    box.append(h('div', { class: 'io-row out dyn' }, h('div', { class: 'io-label' }, h('code', {}, o.tag), h('span', {}, o.desc || 'output')),
+      h('div', { class: 'motor-led', 'data-led': o.tag }, 'OFF'), h('div', { class: 'bit', 'data-bit': o.tag }, h('i'), h('b', {}, '0'))));
+    pl.append(plantDevice(o));
+  });
+}
+function updateDynIO(bits, phys) {
+  const io = sc().io; const on = [];
+  io.inputs.forEach((i) => {
+    const act = !!phys[i.tag];
+    $$('[data-tag="' + i.tag + '"]').forEach((el) => { if (el.tagName === 'INPUT') { el.checked = act; const em = el.parentNode.querySelector('em'); if (em) em.textContent = act ? 'ON' : 'OFF'; } else el.classList.toggle('pressed', act); });
+    const pin = $('#plantDyn [data-in="' + i.tag + '"]');
+    if (pin) { pin.classList.toggle('act', act); pin.querySelector('.pst').textContent = i.device === 'switch' ? (act ? 'ON' : 'OFF') : (act ? 'PRESSED' : 'not pressed'); }
+  });
+  io.outputs.forEach((o) => {
+    const v = !!bits[o.tag], w = OUT_WORD[o.show || 'lamp'] || OUT_WORD.lamp;
+    const led = $('[data-led="' + o.tag + '"]'); if (led) { led.classList.toggle('on', v); led.textContent = v ? 'ON' : 'OFF'; }
+    const d = $('#plantDyn [data-out="' + o.tag + '"]'); if (d) { d.classList.toggle('on', v); d.querySelector('.pst').textContent = v ? w[0] : w[1]; }
+    if (v) on.push((o.label || o.tag) + ' ' + w[0]);
+  });
+  $('#plant').classList.remove('running', 'horn-on');
+  $('#plantStatus').textContent = sc().status ? sc().status(bits, phys) : (on.length ? on.join(' · ') : 'ALL OUTPUTS OFF');
+  $('#plantStatus').classList.toggle('on', on.length > 0);
 }
 
 /* ---- scan loop ---- */
@@ -991,6 +1089,7 @@ async function gradeAndShow(opts) {
     renderEditor(); updateIO(live.bits, live.phys);
   } else g.results.forEach((r) => showCheck(r, fb));
   showScore(fb); showTutor(fb);
+  try { CORE.hooks.onGraded && CORE.hooks.onGraded({ scenario: curId, ok: fb.ok, passed: fb.passed, required: fb.required }); } catch (e) { console.warn('onGraded hook', e); }
   return lastGrade;
 }
 
@@ -1001,8 +1100,14 @@ function showSolution() {
   renderRungs($('#solRungs'), sol, ctx);
   // run a short scripted sim so the diagram is shown energized in its "latched / running" state
   const bits = newBits(), phys = newPhys();
-  phys.START = true; stepPLC(sol, bits, phys, 4); phys.START = false;
-  const P = stepPLC(sol, bits, phys, 80);
+  let P;
+  if (sc().io) {   // registered scenario: show it with sc().solPhys actuated (default: the first input held)
+    Object.assign(phys, sc().solPhys || { [sc().io.inputs[0].tag]: true });
+    P = stepPLC(sol, bits, phys, 6);
+  } else {
+    phys.START = true; stepPLC(sol, bits, phys, 4); phys.START = false;
+    P = stepPLC(sol, bits, phys, 80);
+  }
   applyPower(ctx, P);
   $('#solTitle').textContent = sc().solTitle;
   $('#solBody').innerHTML = sc().solHTML;
@@ -1047,8 +1152,11 @@ function setScenario(id, opts) {
   $('#keysHint').innerHTML = S_.keys;
   $$('[data-for]').forEach((el) => { if (el.closest('#solModal')) return; el.hidden = !el.dataset.for.split(' ').includes(id); });
   $('#plant').classList.toggle('horn-mode', id === 'horn');
+  $('#plantStatus').classList.remove('on');
   $$('#scenarioTabs button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
   document.body.dataset.scenario = id;
+  applyPhys(live.phys, live.bits);
+  renderDynIO();
   renderPalette(); resetTutor(); renderEditor(); updateIO(live.bits, live.phys);
   if (!(opts && opts.noHash)) { try { history.replaceState(null, '', '#' + S_.hash); } catch (_) {} }
   if (CORE.hooks.onScenario) CORE.hooks.onScenario(id);
@@ -1067,14 +1175,21 @@ function initIO() {
   const keyMap = { s: 'START', x: 'STOP' };
   window.addEventListener('keydown', (e) => {
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey || replaying) return;
+    if (document.body.dataset.view && document.body.dataset.view !== 'sim') return;   // home / lesson / glossary views own the keyboard
     const k = e.key.toLowerCase();
     if (e.key === 'Escape') { setArmed(null); $('#solModal').hidden = true; }
+    if (sc().io) {
+      const inp = sc().io.inputs.find((i) => i.key && i.key.toLowerCase() === k);
+      if (inp && !e.repeat && true) { live.phys[inp.tag] = inp.device === 'switch' ? !live.phys[inp.tag] : true; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); }
+      return;
+    }
     if (keyMap[k] && !e.repeat) { live.phys[keyMap[k]] = true; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); }
     if (k === 'o' && curId === 'seal' && !e.repeat) { live.phys.OLTRIP = !live.phys.OLTRIP; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); }
   });
   window.addEventListener('keyup', (e) => {
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase();
+    if (sc().io) { const inp = sc().io.inputs.find((i) => i.key && i.key.toLowerCase() === k && i.device !== 'switch'); if (inp) { live.phys[inp.tag] = false; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); } return; }
     if (keyMap[k]) { live.phys[keyMap[k]] = false; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); }
   });
 }
@@ -1095,14 +1210,16 @@ function init() {
   $('#solLoad').addEventListener('click', () => { $('#solModal').hidden = true; loadProgram(sc().solution(false)); });
   $('#solLoadOL').addEventListener('click', () => { $('#solModal').hidden = true; loadProgram(sc().solution(true)); });
   if (window.matchMedia('(max-width:900px)').matches) $('#briefDetails').open = false;
-  window.addEventListener('hashchange', () => { const id = location.hash.replace('#', ''); if (SCENARIOS[id] && id !== curId) setScenario(id, { noHash: true }); });
+  window.addEventListener('hashchange', () => { if (CORE.hooks.ownsHash) return; const id = location.hash.replace('#', ''); if (SCENARIOS[id] && id !== curId) setScenario(id, { noHash: true }); });
   const hid = location.hash.replace('#', '');
   setScenario(SCENARIOS[hid] ? hid : 'seal', { noHash: true });
+  CORE.ready = true;
+  if (CORE.hooks.onReady) CORE.hooks.onReady();
 }
 
 /* Public API (used by the headless verification script; handy for plugging in other UIs) */
 window.LadderTrainer = {
-  version: '0.3.0', LLM_CONFIG,
+  version: '0.4.0', LLM_CONFIG,
   scenarios: SCENARIO_ORDER.slice(),
   setScenario, getScenario: () => curId,
   getProgram: () => JSON.parse(JSON.stringify(serializeProgram(program))),
@@ -1113,10 +1230,13 @@ window.LadderTrainer = {
   gradeProgram: (prog, scId) => { const g = gradeSync(prog, scId); return { results: g.results.map((r) => ({ id: r.id, status: r.status, key: r.failed && r.failed.key })), feedback: g.feedback }; },
   gradeAndShow, getTutorFeedback, ruleBasedFeedback, runChecks, analyze,
   models: { solutionSeal, brokenSeal, solutionHorn, brokenHorn, mkContact, mkCoil, mkTimer, mkBranch, mkRung },
-  setRunning, getBits: () => ({ ...live.bits })
+  setRunning, getBits: () => ({ ...live.bits }), registerScenario,
+  press: (tag, v) => { live.phys[tag] = v !== false; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); }
 };
 
-Object.assign(CORE, { $, $$, h, s, symbolSVG, renderRungs, applyPower, scanProgram, newBits, SCENARIOS, SCENARIO_ORDER, toast, setScenario, getScenario: () => curId,
+Object.assign(CORE, { $, $$, h, s, symbolSVG, renderRungs, applyPower, scanProgram, newBits, newPhys, applyPhys, stepPLC, SCAN_MS, SCENARIOS, SCENARIO_ORDER, toast, setScenario, getScenario: () => curId,
+  registerScenario, runChecks, gradeSync, setRunning, isRunning: () => running, loadProgram: (p) => loadProgram(p), emptyProgram,
+  dsl: { S, E, XIC, XIO, mkContact, mkCoil, mkTimer, mkBranch, mkRung },
   models: { mkContact, mkCoil, mkTimer, mkBranch, mkRung } });
 window.LadderCore = CORE;
 
