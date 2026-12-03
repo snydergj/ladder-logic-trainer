@@ -1,8 +1,6 @@
 name: Deploy static site to GitHub Pages
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_dispatch:   # run manually after enabling Pages (Settings -> Pages -> Source: GitHub Actions)
 permissions:
   contents: read
   pages: write

@@ -2,7 +2,7 @@
 
 A browser-based, OpenPLC-style ladder simulator with an auto-grading "tutor". Wire up rungs, run them against a virtual conveyor, and get plain-language feedback on what went wrong. Plain HTML/CSS/JS — **no build step, no dependencies, no network calls**. Open `index.html`.
 
-**Live demo:** https://snydergj.github.io/ladder-logic-trainer/ (scenario 2 directly: `#horn`)
+**Live demo:** https://raw.githack.com/snydergj/ladder-logic-trainer/main/index.html (scenario 2 directly: add `#horn`). Served straight from this repo through the free githack CDN.
 
 All scenarios are generic teaching examples (nothing vendor- or employer-specific).
 
@@ -27,3 +27,6 @@ All scenarios are generic teaching examples (nothing vendor- or employer-specifi
 
 ## Limitations
 One timer (`T1`), TON only (no TOF/RTO/counters yet), flat branches, fixed tag lists per scenario, no saving of work, simplified scan model, touch devices use click-to-place (no drag).
+
+## Hosting
+The repo is plain static files, so any static host works. To use GitHub Pages instead: Settings → Pages → Source: *GitHub Actions*, then run the *Deploy static site to GitHub Pages* workflow (Actions tab).
