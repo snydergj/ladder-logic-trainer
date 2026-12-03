@@ -1,0 +1,300 @@
+# Lesson format — how to add a lesson to LADDER//LAB
+
+This is the complete reference for writing a lesson. A run with **no other context** should be able to add Lesson N by reading this file, `PLAN.md` (what to teach) and `lessons/lesson-01.js` (a full working example).
+
+Adding a lesson = **one new file + one manifest edit + glossary entries + (optional) one test file**:
+
+| What | Where |
+|------|-------|
+| Lesson data (slides, quiz, build exercise) | `lessons/lesson-NN.js` (NN = two digits, e.g. `lesson-02.js`) |
+| Make it playable | `lessons/manifest.js` → set `status: 'ready'`, `file: 'lessons/lesson-NN.js'`, `build: '<scenario id>'` |
+| New words / symbols | append to `glossary.js`; add `N` to `lessons: [...]` of every term the lesson teaches |
+| Lesson-specific interactive tests | `tests/lessons/lesson-NN.test.js` (generic checks run automatically) |
+| Status / date | `curriculum/PLAN.md` table + section (`planned` → **done**) |
+
+No build step. Everything is plain JS loaded by `index.html`; lesson files are injected by `lessons.js` from the manifest (works from `file://` and from any static host).
+
+---
+
+## 1. Tone and content rules (beginners!)
+
+* Audience: engineers new to PLCs, interns. **Assume they know no PLC words.**
+* Short sentences. One idea per sentence. Plain words (“turns on”, “blocks power”).
+* **Every abbreviation is spelled out** on the slide where it first appears (`abbr` list) and exists in `glossary.js`.
+* **Every technical term is a glossary link** the first time it appears on a slide: `[[term]]`.
+* **One symbol or concept per slide.** Slides follow the order a program is built: earlier slides are the parts, later slides combine them. Each slide should feel like “the previous slide + one new thing”.
+* **Every concept slide has an interactive widget** if at all possible (target ≥ 70 % of slides; tests enforce it). Learners should press, flip and watch — not just read.
+* Generic, vendor-neutral content only. No employer-, site- or customer-specific examples. Mention vendor names only as “some brands call this …”.
+* Safety honesty: when a topic touches safety (stops, e-stops, guards), say that real safety functions use certified hardware, not just PLC logic.
+
+## 2. The lesson file
+
+```js
+/* Lesson N — <title>. Format: curriculum/LESSON_FORMAT.md */
+LadderLessons.register({
+  n: 2,                                   // lesson number (matches manifest + PLAN.md)
+  id: 'lesson-02',
+  title: 'Normally closed devices & the XIO contact',   // MUST equal manifest title
+  subtitle: 'One line shown on the lesson card.',
+  minutes: 15,                            // rough time, shown on the card
+  objectives: ['…', '…', '…'],            // ≥ 3, learner-facing ("Explain why…", "Use XIO to…")
+  terms: ['xio', 'nc', 'truth-table'],    // glossary ids this lesson TEACHES (each must list N in glossary.js `lessons`)
+  slides: [ /* §3 */ ],
+  quiz: { questions: [ /* §6, 5–8 items */ ] },
+  build: { /* §7 */ }                     // or null if the lesson has no build exercise
+});
+```
+
+`LadderLessons.register` throws if `n` or `slides` is missing. All text fields accept a little HTML (`<b> <i> <code> <br> <u>`) and glossary links.
+
+## 3. Slides
+
+```js
+{
+  id: 'xio',                 // unique within the lesson (kebab-case)
+  type: 'concept',           // 'intro' | 'concept' (default) | 'symbol' | 'summary'
+  short: 'XIO contact',      // REQUIRED. 1–2 words. Shown in the build-up "trail" and slide kicker
+  trail: true,               // false = hide from the trail (use for intro/recap)
+  title: 'XIO: the “is it OFF?” contact',
+  symbol: 'XIO',             // optional: big symbol drawing next to the title (LadderSymbols key, §5.6)
+  abbr: [['XIO', 'Examine If Open'], ['NC', 'Normally Closed']],   // spelled-out abbreviations (become glossary chips)
+  lead: 'What it is, in 1–3 short sentences, with [[links]].',      // REQUIRED for concept/symbol slides
+  widget: { type: 'ladder', … },                                    // §5 — the interactive part
+  usedFor: 'What it’s used for (real machines).',                   // REQUIRED for concept/symbol slides
+  analogy: 'A real-world analogy (doorbell, light switch, fridge door…).',  // REQUIRED for concept/symbol slides
+  dos:   ['Do …'],           // REQUIRED (≥ 1) for concept/symbol slides
+  donts: ['Don’t …'],        // REQUIRED (≥ 1) for concept/symbol slides
+  keyPoints: ['…'],          // optional "Remember" card (use on intro/summary)
+  body: '<table>…</table>',  // optional extra HTML (e.g. the recap abbreviation table)
+  note: 'Small print: other names for the same thing, etc.',
+  terms: ['xio', 'nc']       // optional "Words on this slide" chips (glossary ids)
+}
+```
+
+Slide types:
+
+| type | Use | Required fields |
+|------|-----|-----------------|
+| `intro` | first slide: show the finished thing to poke at, how to navigate | `title`, `short`, `lead` (widget strongly recommended) |
+| `concept` | one idea (default) | `title`, `short`, `lead`, `usedFor`, `analogy`, `dos`, `donts` |
+| `symbol` | one ladder instruction (same layout as concept; set `symbol:`) | same as concept + `symbol`, `abbr` |
+| `summary` | last slide: recap | `title`, `short`, `keyPoints` (and usually the abbreviation table in `body`) |
+
+Recommended deck: **10–14 slides**: intro → recap of what they already know (1 slide max) → new parts one by one → combine → common mistake (often with `flip:true`) → real-world use → summary.
+
+Rendering (automatic): desktop shows text left, widget right; phones show **lead → widget → cards**. Navigation: Back/Next buttons, ←/→/Home/End keys, swipe on touch, progress dots, “3 / 13” counter, trail of `short` labels. The last slide’s Next becomes “Take the quiz →”.
+
+## 4. Glossary links in text
+
+* `[[XIC]]` → looks up by id, term, expansion or any `aka` (case-insensitive) and renders a tappable, dotted-underlined word that opens a popover (term, expansion, symbol drawing, definition, “see Lesson N”, “Open in glossary →”).
+* `[[shown text|id]]` → custom display text, e.g. `[[inputs|input]]`, `[[power rails|power-rail]]`.
+* Unknown links render red (`.gl-missing`) and **fail the tests**. Add the term to `glossary.js` first.
+* Works in: slide `title`, `lead`, `body`, `usedFor`, `analogy`, `dos`, `donts`, `keyPoints`, `note`, widget `caption`/`tryIt`/challenge text, quiz prompts/answers/explanations, build `intro`.
+
+## 5. Interactive widgets (`slide.widget`)
+
+All widgets run on the **real scan engine** (`LadderCore.scanProgram`) every 50 ms while the slide is visible, and stop when you leave the slide. Common optional keys for every widget:
+
+| key | meaning |
+|-----|---------|
+| `caption` | HTML line shown above the widget (“Flip the PLC to RUN…”) |
+| `tryIt` | list of HTML steps shown under it (“Hold START…”) |
+
+### 5.1 Compact rung format (used by widgets, quiz `run` questions, build `solution`/`broken`)
+
+```js
+rungs: [
+  { logic: ['XIC:START_PB', { or: [['XIC:A'], ['XIO:B', 'XIC:C']] }], outputs: ['OTE:LAMP'] },
+  { logic: ['XIC:RUN_REQ'], outputs: ['TON:T1:3s'] },   // timer: TON:<tag>:<preset>  ('3s' or ms '500')
+  { logic: ['XIC:T1.DN'], outputs: ['OTE:MOTOR'] }
+]
+```
+
+Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `TON:Tn:<preset>`, branch `{ or: [[…], […]] }` (one level, no nesting). Timer bits usable as contacts: `T1.EN`, `T1.TT`, `T1.DN`. An empty `logic: []` = rung with no conditions (always true in RUN). New instructions (OTL, OTU, TOF, RTO, CTU, CTD, RES, ONS, compares) need engine work first — see PLAN.md “Engine work rule”, then add the token to `parseTok` in `widgets.js` and document it here.
+
+### 5.2 `ladder` — live rung(s)
+
+```js
+{ type: 'ladder',
+  rungs: [ … ],                                         // §5.1
+  inputs:  [{ tag: 'START_PB', label: 'START', device: 'pb', wiring: 'NO', color: 'green' }],
+           // device: 'pb' (momentary, press-and-hold) | 'switch' (maintained toggle)
+           // wiring: 'NO' (bit = 1 while actuated) | 'NC' (bit = 1 at rest, 0 while actuated); color: green|red
+  outputs: [{ tag: 'LAMP', label: 'Lamp', show: 'lamp', color: 'green' }],   // show: lamp | motor | horn; color: green|red|amber
+  flip: true,               // true = every contact can be tapped to flip XIC ⇄ XIO; or ['START_PB'] to limit
+  runSwitch: true,          // show a PLC RUN/STOP switch (default: always RUN)
+  startRunning: false,      // initial position of that switch
+  showBits: ['START_PB'],   // bit chips under the rung (default: all inputs + outputs; false = none)
+  bits: { RUN_REQ: true },  // initial values for tags with no device
+  challenge: { text: 'Light the lamp.', expect: { LAMP: true }, flipped: false, running: true, doneText: 'Nice!' }
+}
+```
+
+`challenge` turns ✅ (and stays done) the first time **all** given conditions hold: `expect` bits, `flipped: true` (learner flipped a contact), `running: true/false` (PLC switch). Use challenges generously — they turn reading into doing.
+
+### 5.3 `device` — a field device on its own
+
+```js
+{ type: 'device', devices: [
+  { kind: 'pb', wiring: 'NO', label: 'START', tag: 'START_PB', title: 'Pushbutton · momentary', note: 'Springs back.' },
+  { kind: 'switch', wiring: 'NC', label: 'DOOR', tag: 'DOOR_SW' },
+  { kind: 'lamp', tag: 'LAMP', label: 'Lamp', color: 'green', title: 'Pilot light' },   // output: learner flips the bit
+  { kind: 'motor', tag: 'MOTOR', label: 'Motor' }
+], challenge: { text: '…', expect: { STOP_PB: false } } }
+```
+
+Input devices show the button/switch, an animated contact drawing (open/closed, wire glows when current flows), the sentence “Pressed → contacts CLOSED → current flows → bit = 1”, an input LED and the bit. Output devices show a lamp/motor/horn and an “output bit” switch.
+
+### 5.4 `io` — the big picture
+
+```js
+{ type: 'io', input: { tag: 'START_PB', label: 'START', device: 'pb', wiring: 'NO' },
+  output: { tag: 'LAMP', label: 'Lamp', show: 'lamp' }, rungs: [ … ] /* default: XIC input → OTE output */ }
+```
+
+Field device → wire → PLC (input card LED, CPU with the rung drawn small, output card LED) → wire → output device.
+
+### 5.5 `scan` — slow-motion scan cycle
+
+```js
+{ type: 'scan', input: { tag: 'START_PB', label: 'START' }, output: { tag: 'LAMP', label: 'Lamp' }, rungs: [ … ], phaseMs: 900 }
+```
+
+Three phase cards (READ / SOLVE / WRITE) light up in turn; input memory, the rung, output memory and the real output update only in their phase. Buttons: Pause/Play, Step, Real speed / Slow motion.
+
+### 5.6 Symbol keys (`slide.symbol`, glossary `symbol`, quiz `symbol`)
+
+`XIC XIO OTE OTL OTU TON TOF RTO CTU CTD RES ONS EQU GRT LES BRANCH RAILS RUNG PB_NO PB_NC SW_NO SW_NC LAMP MOTOR HORN` — drawn by `LadderSymbols.svg(key)` in `glossary-ui.js`. Add a new key there (a small SVG drawing function) if a lesson needs one.
+
+## 6. Quiz (`quiz.questions`, 5–8 items, pass = 80 %)
+
+Pass mark is `ceil(80 % × count)`: 5 → 4, 6 → 5, 7 → 6, 8 → 7. Question order and answer order are shuffled on every attempt. Failing offers “← Back to the slides” and “Retry”. Passing unlocks the build step.
+
+```js
+{ type: 'mcq', prompt: 'What does <b>PLC</b> stand for?', answer: 'Programmable Logic Controller',
+  wrong: ['Power Line Circuit', 'Personal Logic Computer', 'Programmed Lamp Controller'], explain: 'A [[PLC]] is …' },
+
+{ type: 'symbol', symbol: 'XIC', prompt: 'Which instruction is this symbol?',   // prompt optional
+  answer: 'XIC — Examine If Closed', wrong: ['OTE — Output Energize', 'XIO — Examine If Open', 'A power rail'], explain: '…' },
+
+{ type: 'run', prompt: 'Rung: <code>XIC START_PB</code> → <code>OTE LAMP</code>. START_PB = 1. Will the lamp turn on?',
+  rungs: [{ logic: ['XIC:START_PB'], outputs: ['OTE:LAMP'] }], bits: { START_PB: 1 }, target: 'LAMP', show: ['START_PB'],
+  explainYes: 'Shown when the engine says YES.', explainNo: 'Shown when the engine says NO.' }
+```
+
+`run` questions draw the rung, and the **correct answer is computed by the scan engine** (one scan with `bits`), then the power flow is revealed after answering — so the quiz can never disagree with the simulator. Mix the three types; write wrong answers that are believable beginner mistakes; every `explain` teaches, not just “correct!”.
+
+## 7. Build exercise (`build`)
+
+Two ways:
+
+**(a) Reuse an existing simulator scenario** (Lesson 5 → `'seal'`, Lesson 12 → `'horn'`):
+
+```js
+build: { scenario: 'seal', title: 'Start/stop motor with a seal-in', intro: '<p class="lesson-intro"><b>Lesson 5 build:</b> …</p>' }
+```
+
+**(b) Define a new scenario as data** (registered automatically through `LadderCore.registerScenario`):
+
+```js
+build: {
+  title: 'Wire START_PB to the LAMP',                 // shown in the lesson bar
+  intro: '<p class="lesson-intro"><b>Lesson N build:</b> step-by-step what to place.</p>',   // prepended to the brief
+  scenario: {
+    id: 'l2-stopped-lamp',                           // unique; convention lN-<name>
+    title: 'Lesson 2 · Build: machine-stopped lamp', tab: 'L2 · Stopped lamp',
+    palette: ['XIC', 'XIO', 'OTE'],                  // any of XIC XIO OTE TON BRANCH
+    io: {
+      inputs:  [{ tag: 'RUN_SW', label: 'RUN', device: 'switch', wiring: 'NO', key: 'r', desc: 'selector switch · 1 when ON' }],
+      outputs: [{ tag: 'STOPPED_LAMP', label: 'Stopped', show: 'lamp', color: 'red', desc: 'red pilot light' }]
+    },                                               // contactTags/coilTags default to these tags (override if needed)
+    brief: '<p class="goal"><b>Goal:</b> …</p><table class="iotable">…</table>',
+    checks: [                                        // behaviour tests, run on a fresh PLC each
+      { id: 'idle', title: 'Lamp is ON when the machine is not running',
+        steps: [{ label: 'RUN switch off', set: {}, expect: { STOPPED_LAMP: true } }] },
+      { id: 'run', title: 'Switching RUN on turns the lamp OFF',
+        steps: [{ label: 'Turn RUN on', set: { RUN_SW: true }, expect: { STOPPED_LAMP: false } }] },
+      { id: 'back', title: 'Switching RUN off turns it back ON', steps: [
+        { label: 'Turn RUN on',  set: { RUN_SW: true },  expect: { STOPPED_LAMP: false }, setup: true },
+        { label: 'Turn RUN off', set: { RUN_SW: false }, expect: { STOPPED_LAMP: true } }] }
+    ],
+    hints: {                                          // per-check plain-language help when it FAILS
+      idle: (a) => a.contacts.some((c) => c.tag === 'RUN_SW' && c.type === 'XIC') ? 'Your contact is XIC … flip it to XIO.' : 'Generic help…',
+      run: 'A string works too.'
+    },
+    solution: [{ logic: ['XIO:RUN_SW'], outputs: ['OTE:STOPPED_LAMP'] }],
+    broken:   [{ logic: ['XIC:RUN_SW'], outputs: ['OTE:STOPPED_LAMP'] }],   // a typical mistake (must FAIL a check)
+    solTitle: 'Solution: …', solHTML: '<ul class="why-list"><li>…</li></ul>', solNote: 'Shown with …',
+    solPhys: { RUN_SW: false },                      // input state used to draw the solution modal (default: first input actuated)
+    okTail: 'the lamp logic works!', next: 'Next up: Lesson 3 — …'
+  }
+}
+```
+
+Check step fields: `set` = physical inputs at the start of the step (`true` = pressed / switched on; NC wiring is applied for you), `expect` = output/memory bits after the step, `ms` = how long to run (default 200 ms), `setup: true` = a prerequisite (if it fails the check shows “blocked”, not “fail”). Timer checks: give a step `ms: 3500`, or use the built-in scenario format with `waitFor` (see `CHECKS_HORN` in `app.js`).
+`hints[checkId]` may be a string or `(analysis, failed) => string`. `analysis` has `contacts [{type, tag, branchId}]`, `coils [{tag}]`, `timers`, `branches`, `unassigned`, `emptyPaths`, `emptyLogicRungs` (see `analyze()` in `app.js`). A default “double coil” lint is added automatically.
+
+The build opens the simulator in **lesson mode** (`#lesson/N/build`): lesson bar on top (← Slides, title, status, “Next lesson”), the old Learn/Quiz stepper and scenario tabs hidden, pro tips still active, Live I/O and the plant panel generated from `io` (pushbuttons/switches with keyboard `key`, lamps/motors/horns). When “Grade my circuit” passes every required check, the lesson is marked **complete** and the next lesson unlocks.
+
+## 8. Glossary entries (`glossary.js`)
+
+```js
+{ id: 'xio', term: 'XIO', expand: 'Examine If Open', aka: ['normally closed contact', 'examine off'], cat: 'symbol',
+  symbol: 'XIO', lessons: [1, 2], planned: 2,
+  def: '1–3 short plain sentences.', more: 'Optional extra sentence.' }
+```
+
+* `cat`: `symbol` | `abbr` (must have `expand`) | `device` | `concept`.
+* `lessons`: every lesson that teaches it (drives “see Lesson N” links). Add `N` for every id in the lesson’s `terms`.
+* `planned`: lesson where it will be taught fully (“coming in Lesson N”) — remove or leave once taught.
+* Keep ids stable forever (they are in URLs: `#glossary/xio`).
+
+## 9. Manifest entry (`lessons/manifest.js`)
+
+```js
+{ n: 2, id: 'lesson-02', date: '2026-12-04', status: 'ready', file: 'lessons/lesson-02.js', build: 'l2-stopped-lamp',
+  title: 'Normally closed devices & the XIO contact', summary: 'One line shown before the lesson is ready.' }
+```
+
+`title` must equal the lesson file’s `title`; `build` must equal the build scenario id (or `null`).
+
+## 10. Tests
+
+`node tests/verify.js` (headless Chrome via `playwright-core`; `CHROME=/path` to override; `APP_URL=https://…` to test a deployed copy). It must end with `ALL VERIFICATION CHECKS PASSED` and **no console errors**.
+
+**Generic per-lesson checks — automatic.** `tests/lesson-checks.js` runs for every manifest entry with `status: 'ready'`:
+manifest matches · ≥ 6 slides with unique ids, `title` and `short` · every concept/symbol slide has lead, usedFor, analogy, dos, donts (≥ 4 such slides) · ≥ 70 % of slides have a known widget · every `[[link]]` resolves · every `terms` id exists and lists this lesson · ≥ 3 objectives · 5–8 quiz questions · build scenario registered, its `solution` passes all required checks and `broken` fails one · every slide renders in the browser with the right counter and its widget, no red links · quiz: `need−1` right fails, `need` right passes, progress saved.
+
+**Lesson-specific checks — add one file per lesson:** `tests/lessons/lesson-NN.test.js`. It runs right after the generic checks (so the quiz is already passed and the build step is unlocked). Template:
+
+```js
+// Lesson N specific checks. ctx = { page, ok, url, shots, path, quiet }
+module.exports = async function (ctx) {
+  const { page, ok, url, shots, path, quiet } = ctx;
+  const go = async (k) => { await page.goto(url + '#lesson/N/s/' + k); await page.waitForSelector('#deck[data-slide="' + k + '"]'); };
+  const hold = async (sel) => { const b = await page.locator(sel).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(250); };
+  // 1) each widget reacts: e.g.
+  await go(3);
+  await hold('.wpb[data-tag="START_PB"]');
+  ok((await page.getAttribute('.wout[data-tag="LAMP"]', 'data-v')) === '1', 'LN s3: START lights the lamp');
+  await page.mouse.up();
+  // flip:  await page.click('.wrungs .cell.flippable');  then check '.wrungs .cell.contact .instr' text
+  // switch: await page.click('.wgt-ladder .wsw .track');  challenge: '.wchal[data-done="1"]'
+  // 2) build via the UI in '#lesson/N/build' using '#rungs …' selectors, RUN, hold '#ioDyn .pb[data-tag="…"]',
+  //    uncheck '#replayChk', click '#gradeBtn', expect '#score' to contain 'k / k' and '#lbDone' visible
+  // 3) screenshots: page.screenshot({ path: path.join(shots, 'NN-lessonN-<what>.png') })
+};
+```
+
+Useful selectors/APIs: `#deck[data-slide]`, `#slideNext`, `#slidePrev`, `#slideCounter`, `.dots .dot`, `.wgt-ladder[data-running]`, `.wout[data-tag][data-v]`, `.wdev[data-tag][data-v]`, `.wgt-io[data-out]`, `.wgt-scan[data-phase][data-out]`, `.wbit[data-bit][data-v]`, `.wchal[data-done]`, `#glossPop`, `#glossPanel`, `window.LadderLessons.{get(n), show(i), progress(), manifest()}`, `window.LadderTrainer.{gradeProgram(prog, id), getBits(), loadSolution(), loadBroken(), quiz.correctIndex()}`.
+
+Screenshot numbering: continue from the highest number already in `screenshots-demo/` (never overwrite older numbers with different content).
+
+## 11. Definition of done (per lesson)
+
+1. `lessons/lesson-NN.js` written to this format; manifest entry `ready`.
+2. New terms in `glossary.js`, `lessons` arrays updated.
+3. `tests/lessons/lesson-NN.test.js` covers every widget on the slides and the build via the UI.
+4. `node tests/verify.js` → ALL PASSED, no console errors (all prior checks still pass).
+5. PLAN.md: status **done**, any changes to the outline noted.
+6. Screenshots added; zip rebuilt; repo synced (see `DAILY_RUN.md`).
