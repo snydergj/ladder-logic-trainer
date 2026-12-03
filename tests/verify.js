@@ -1,6 +1,9 @@
-// Headless verification for both scenarios. Usage: node tests/verify.js
+// Headless verification: lessons (home, slide decks, widgets, glossary, quiz, build), both practice scenarios, learning flow.
+// Usage: node tests/verify.js
 // Requires playwright-core (npm i playwright-core) and a Chrome/Chromium binary (CHROME=/path to override).
 const path = require('path');
+const fs = require('fs');
+const checkLesson = require('./lesson-checks');
 let pw; try { pw = require('playwright-core'); } catch (e) { pw = require('/workspace/pw-tools/node_modules/playwright-core'); }
 const root = path.resolve(__dirname, '..');
 const shots = path.join(root, 'screenshots-demo');
@@ -36,7 +39,7 @@ const runQuiz = async (pg, rights, shotAt) => {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('requestfailed', (r) => errors.push('requestfailed: ' + r.url()));
-  await page.goto(url);
+  await page.goto(url + '#seal');     // practice scenario 1 (the app home is now the lesson list; tested in the LESSONS section)
   await page.waitForSelector('#learnView .lcard');
   ok(errors.length === 0, 'page loads with no console errors (' + url + ')');
   const cfg0 = await page.evaluate(() => ({ chance: window.LadderTrainer.tips.cfg.chance, cd: window.LadderTrainer.tips.cfg.cooldownMs }));
@@ -449,6 +452,159 @@ const runQuiz = async (pg, rights, shotAt) => {
   await m.keyboard.down('s'); await m.waitForTimeout(300); await m.keyboard.up('s'); await m.waitForTimeout(300);
   await quiet(m); await m.waitForTimeout(300);
   await m.screenshot({ path: path.join(shots, '04-vertical-540x960.png') });
+
+  /* =============== LESSONS: home, deck, widgets, glossary, quiz, build =============== */
+  console.log('\n--- Lessons: home + manifest ---');
+  const lpg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  lpg.on('console', (x) => { if (x.type() === 'error') errors.push('lessons: ' + x.text()); });
+  lpg.on('pageerror', (e) => errors.push('lessons pageerror: ' + e.message));
+  await lpg.goto(url);
+  await lpg.waitForFunction(() => document.body.dataset.lessonsLoaded === '1');
+  await lpg.waitForSelector('#lessonList li[data-n="1"] a.btn');
+  const man = await lpg.evaluate(() => window.LadderLessons.manifest().map((m) => ({ n: m.n, status: m.status, date: m.date, build: m.build })));
+  const readyNs = man.filter((m) => m.status === 'ready').map((m) => m.n);
+  ok(await lpg.evaluate(() => document.body.dataset.view) === 'home', 'app opens on the lesson list (home view)');
+  ok(man.length === 20 && man.every((m, i) => m.n === i + 1) && man[0].date === '2026-12-03' && man[19].date === '2026-12-22', 'manifest lists 20 lessons, dated 2026-12-03 … 2026-12-22');
+  ok(man.find((m) => m.n === 5).build === 'seal' && man.find((m) => m.n === 12).build === 'horn', 'existing scenarios mapped: seal-in → Lesson 5, warning horn → Lesson 12');
+  ok(JSON.stringify(await lpg.evaluate(() => window.LadderLessons.lessons())) === JSON.stringify(readyNs), 'every "ready" manifest lesson loaded from its file: ' + readyNs.join(', '));
+  ok(await lpg.locator('#lessonList > li').count() === 20, 'home shows all 20 lessons');
+  ok((await lpg.getAttribute('#lessonList li[data-n="1"]', 'data-status')) === 'open' && (await lpg.getAttribute('#lessonList li[data-n="2"]', 'data-status')) === (readyNs.includes(2) ? 'locked' : 'planned'), 'Lesson 1 open; Lesson 2 locked/planned');
+  ok(/Coming/.test(await lpg.textContent('#lessonList li[data-n="20"]')), 'planned lessons show their "Coming <date>"');
+  ok(await lpg.locator('a.hcard[href="#seal"]').count() === 1 && await lpg.locator('a.hcard[href="#horn"]').count() === 1 && await lpg.locator('#homeGlossary').count() === 1, 'home links to the glossary and both practice scenarios');
+  ok(!(await lpg.locator('main.grid').isVisible()) && !(await lpg.locator('#runBtn').isVisible()) && !(await lpg.locator('#stepbar').isVisible()), 'simulator hidden on the home view');
+  await quiet(lpg); await lpg.waitForTimeout(250);
+  await lpg.screenshot({ path: path.join(shots, '17-home-lesson-list.png'), fullPage: true });
+
+  console.log('\n--- Lessons: deck navigation ---');
+  await lpg.click('#lessonList li[data-n="1"] a.btn');
+  await lpg.waitForSelector('#deck[data-slide="1"]');
+  const nSlides = await lpg.evaluate(() => window.LadderLessons.get(1).slides.length);
+  const curSlide = () => lpg.evaluate(() => +document.querySelector('#deck').dataset.slide);
+  ok(await lpg.evaluate(() => document.body.dataset.view) === 'lesson' && (await lpg.textContent('#slideCounter')) === '1 / ' + nSlides && await lpg.locator('.dots .dot').count() === nSlides, 'lesson opens on slide 1 with counter "1 / ' + nSlides + '" and ' + nSlides + ' progress dots');
+  ok(await lpg.locator('#slidePrev').isDisabled(), 'Back is disabled on the first slide');
+  await lpg.click('#slideNext'); ok(await curSlide() === 2 && lpg.url().endsWith('#lesson/1/s/2'), 'Next → slide 2 (URL #lesson/1/s/2)');
+  await lpg.keyboard.press('ArrowRight'); ok(await curSlide() === 3, 'ArrowRight → slide 3');
+  await lpg.keyboard.press('ArrowLeft'); ok(await curSlide() === 2, 'ArrowLeft → slide 2');
+  await lpg.click('.dots .dot:nth-child(6)'); ok(await curSlide() === 6, 'clicking dot 6 → slide 6');
+  await lpg.click('.trail li:nth-child(1) button'); ok(await curSlide() === 2, 'clicking the build-up trail jumps to that concept (PLC = slide 2)');
+  await lpg.keyboard.press('End'); ok(await curSlide() === nSlides && /Take the quiz/.test(await lpg.textContent('#slideNext')), 'End → last slide; Next becomes "Take the quiz →"');
+  await lpg.keyboard.press('Home'); ok(await curSlide() === 1, 'Home → slide 1');
+  await lpg.dispatchEvent('#deckStage', 'pointerdown', { pointerType: 'touch', clientX: 700, clientY: 400, isPrimary: true });
+  await lpg.dispatchEvent('#deckStage', 'pointerup', { pointerType: 'touch', clientX: 450, clientY: 410, isPrimary: true });
+  ok(await curSlide() === 2, 'swipe left → next slide');
+  await lpg.dispatchEvent('#deckStage', 'pointerdown', { pointerType: 'touch', clientX: 300, clientY: 400, isPrimary: true });
+  await lpg.dispatchEvent('#deckStage', 'pointerup', { pointerType: 'touch', clientX: 600, clientY: 395, isPrimary: true });
+  ok(await curSlide() === 1, 'swipe right → previous slide');
+  const titlesL1 = await lpg.evaluate(() => window.LadderLessons.get(1).slides.map((s) => s.short));
+  const order = ['PLC', 'Inputs', 'Outputs', 'Scan', 'Power rails', 'Rung', 'XIC contact', 'OTE coil', 'First rung'].map((k) => titlesL1.indexOf(k));
+  ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), 'Lesson 1 slides flow like a program builds: PLC → inputs → outputs → scan → rails → rung → XIC → OTE → first rung');
+  await lpg.click('#lessonStepper button[data-step="build"]', { force: true });
+  ok(await curSlide() === 1 && await lpg.locator('#toast.show').count() === 1, 'Build step locked until the quiz is passed');
+  await lpg.goto(url + '#lesson/1/build');
+  await lpg.waitForFunction(() => location.hash === '#lesson/1/quiz');
+  ok(await lpg.evaluate(() => document.body.dataset.view) === 'lesson', 'deep link to a locked build redirects to the quiz');
+  await lpg.goto(url + '#lesson/2');
+  await lpg.waitForFunction(() => document.body.dataset.view === 'home' || document.body.dataset.view === 'lesson');
+  ok(readyNs.includes(2) || await lpg.evaluate(() => document.body.dataset.view) === 'home', 'a planned (not ready) lesson link returns to home');
+
+  console.log('\n--- Lessons: glossary ---');
+  const gd = await lpg.evaluate(() => {
+    const G = window.LADDER_GLOSSARY, ids = G.map((e) => e.id);
+    return { n: G.length, unique: new Set(ids).size === ids.length, fields: G.every((e) => e.id && e.term && e.def && ['symbol', 'abbr', 'device', 'concept'].includes(e.cat)),
+      symbols: G.filter((e) => e.symbol).every((e) => window.LadderSymbols.has(e.symbol)), symCount: G.filter((e) => e.symbol).length,
+      abbrOK: G.filter((e) => e.cat === 'abbr').every((e) => e.expand),
+      need: ['plc', 'io', 'xic', 'xio', 'ote', 'pb', 'no', 'nc', 'hmi', 'scan', 'rung', 'power-rail', 'ton', 'pre', 'acc', 'en', 'tt', 'dn', 'seal-in', 'branch', 'ol', 'fail-safe', 'internal-bit'].filter((k) => !window.LadderGlossary.get(k)) };
+  });
+  ok(gd.n >= 50 && gd.unique && gd.fields, 'glossary.js: ' + gd.n + ' entries, unique ids, required fields');
+  ok(gd.abbrOK && gd.symbols && gd.symCount >= 20, 'every abbreviation has its expansion; ' + gd.symCount + ' entries have a valid SVG symbol');
+  ok(gd.need.length === 0, 'glossary seeded with Lesson 1 + both scenarios\' terms (XIC/XIO/OTE/PB/NO/NC/HMI/TON/PRE/ACC/EN/TT/DN/seal-in/OL…)' + (gd.need.length ? ' missing: ' + gd.need.join(',') : ''));
+  await lpg.goto(url + '#glossary');
+  await lpg.waitForSelector('#glossaryView .gentry');
+  ok(await lpg.locator('#glossaryView .gentry').count() === gd.n, 'glossary page lists every term');
+  await lpg.fill('#glossaryView .gsearch', 'XIC');
+  ok((await lpg.getAttribute('#glossaryView .gentry >> nth=0', 'data-id')) === 'xic', 'search "XIC" → XIC first');
+  await lpg.fill('#glossaryView .gsearch', 'normally');
+  const normIds = await lpg.$$eval('#glossaryView .gentry', (l) => l.map((x) => x.dataset.id));
+  ok(['no', 'nc', 'normally'].every((k) => normIds.includes(k)), 'search "normally" finds NO, NC and “Normally”');
+  await lpg.fill('#glossaryView .gsearch', 'examine if open');
+  ok((await lpg.getAttribute('#glossaryView .gentry >> nth=0', 'data-id')) === 'xio', 'search by expansion "examine if open" → XIO');
+  await lpg.fill('#glossaryView .gsearch', 'zzqx');
+  ok(await lpg.locator('#glossaryView .gentry').count() === 0 && await lpg.locator('#glossaryView .gnone').count() === 1, 'no-match search shows a friendly message');
+  await lpg.fill('#glossaryView .gsearch', '');
+  await lpg.click('#glossaryView .gchip[data-cat="symbol"]');
+  const cats = await lpg.$$eval('#glossaryView .gentry', (l) => l.map((x) => x.dataset.cat));
+  ok(cats.length > 10 && cats.every((c) => c === 'symbol') && await lpg.locator('#glossaryView .gentry svg.gsym').count() === cats.length, 'category filter "Ladder symbols": ' + cats.length + ' entries, each with an SVG drawing');
+  await lpg.click('#glossaryView .gchip[data-cat="all"]');
+  await lpg.fill('#glossaryView .gsearch', 'rung');
+  await quiet(lpg); await lpg.waitForTimeout(150);
+  await lpg.screenshot({ path: path.join(shots, '23-glossary-page-search.png') });
+  await lpg.goto(url + '#glossary/ote');
+  await lpg.waitForSelector('#g-ote.flash');
+  ok(true, '#glossary/<id> deep link highlights the term');
+  await lpg.click('#g-ote .glink[href="#lesson/1"]');
+  await lpg.waitForSelector('#deck');
+  ok(await lpg.evaluate(() => document.body.dataset.view) === 'lesson', '"see Lesson 1" link opens the lesson');
+  await lpg.goto(url + '#seal'); await lpg.waitForSelector('#learnView .lcard');
+  await lpg.click('#glossBtn');
+  ok(await lpg.locator('#glossPanel:not([hidden]) .gentry').count() === gd.n, 'header 📖 Glossary opens the panel from the simulator too (accessible from anywhere)');
+  await lpg.fill('#glossPanel .gsearch', 'TON');
+  ok((await lpg.getAttribute('#glossPanel .gentry >> nth=0', 'data-id')) === 'ton', 'panel search works ("TON" → TON)');
+  await quiet(lpg); await lpg.waitForTimeout(150);
+  await lpg.screenshot({ path: path.join(shots, '24-glossary-panel.png') });
+  await lpg.keyboard.press('Escape');
+  ok(await lpg.locator('#glossPanel[hidden]').count() === 1, 'Escape closes the glossary panel');
+
+  console.log('\n--- Lessons: per-lesson checks (generic pattern, every ready lesson) ---');
+  for (const n of readyNs) {
+    await checkLesson({ page: lpg, ok, url, shots, path }, n);
+    const specific = path.join(__dirname, 'lessons', 'lesson-' + String(n).padStart(2, '0') + '.test.js');
+    if (fs.existsSync(specific)) { console.log('  (lesson-specific: ' + path.basename(specific) + ')'); await require(specific)({ page: lpg, ok, url, shots, path, quiet }); }
+  }
+  // quiz screenshot (retake) + home after completing
+  await lpg.goto(url + '#lesson/1/quiz'); await lpg.waitForSelector('#lessonQuiz .qcard');
+  const ci1 = await lpg.evaluate(() => window.LadderTrainer.quiz.correctIndex());
+  await lpg.click('#lessonQuiz .qopt[data-i="' + ci1 + '"]');
+  ok(await lpg.locator('#lessonQuiz .qfb.good').count() === 1 && /Quiz · Lesson 1/.test(await lpg.textContent('#lessonQuiz .qhead')), 'lesson quiz renders inside the lesson with instant feedback');
+  await quiet(lpg); await lpg.waitForTimeout(250);
+  await lpg.screenshot({ path: path.join(shots, '25-lesson1-quiz.png') });
+  await lpg.goto(url + '#home'); await lpg.waitForSelector('#lessonList li[data-n="1"][data-status="complete"]');
+  ok((await lpg.textContent('#homeDone')) === String(readyNs.length >= 1 ? 1 : 0), 'home shows Lesson 1 ✓ complete and 1 / 20 done');
+  ok((await lpg.getAttribute('#lessonList li[data-n="2"]', 'data-status')) === (readyNs.includes(2) ? 'open' : 'planned'), 'completing Lesson 1 unlocks Lesson 2 (or shows it as planned)');
+  await lpg.reload(); await lpg.waitForSelector('#lessonList li[data-n="1"][data-status="complete"]');
+  ok(true, 'lesson progress survives a reload (localStorage)');
+  await lpg.click('a.hcard[href="#seal"]'); await lpg.waitForSelector('#learnView .lcard, #rungs .rung');
+  ok(await lpg.evaluate(() => document.body.dataset.view === 'sim' && !document.body.dataset.lesson && window.LadderTrainer.getScenario() === 'seal') && await lpg.locator('#scenarioTabs').isVisible() && await lpg.locator('#stepper').isVisible(), 'practice scenario link opens the original seal-in flow (tabs + Learn/Quiz/Build)');
+  await lpg.click('#navHome'); await lpg.waitForSelector('#lessonList');
+  ok(await lpg.evaluate(() => document.body.dataset.view) === 'home', 'header 🏠 Lessons returns home');
+  await lpg.close();
+
+  console.log('\n--- Lessons: vertical / mobile ---');
+  const mv = await browser.newPage({ viewport: { width: 540, height: 960 }, hasTouch: true, isMobile: true });
+  mv.on('console', (x) => { if (x.type() === 'error') errors.push('lessons-mobile: ' + x.text()); });
+  await mv.goto(url);
+  await mv.waitForSelector('#lessonList li[data-n="1"] a.btn');
+  ok(await mv.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'vertical home has no horizontal overflow');
+  await quiet(mv); await mv.waitForTimeout(200);
+  await mv.screenshot({ path: path.join(shots, '29-home-vertical-540x960.png') });
+  await mv.goto(url + '#lesson/1/s/2'); await mv.waitForSelector('#deck[data-slide="2"]');
+  let overflow = false;
+  for (let k = 1; k <= nSlides; k++) { await mv.evaluate((k) => window.LadderLessons.show(k - 1), k); await mv.waitForTimeout(60); if (!(await mv.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))) overflow = k; }
+  ok(!overflow, 'vertical: no slide overflows horizontally' + (overflow ? ' (slide ' + overflow + ')' : ''));
+  await mv.evaluate(() => window.LadderLessons.show(1)); await mv.waitForTimeout(150);
+  ok(await mv.locator('#slideNext').isVisible() && await mv.locator('#slidePrev').isVisible(), 'vertical: Back/Next nav visible');
+  const wTop = await mv.evaluate(() => document.querySelector('.slide-widget').getBoundingClientRect().top), cTop = await mv.evaluate(() => document.querySelector('.scards').getBoundingClientRect().top);
+  ok(wTop < cTop, 'vertical: the interactive widget comes before the detail cards (see-and-poke first)');
+  await quiet(mv); await mv.waitForTimeout(200);
+  await mv.screenshot({ path: path.join(shots, '27-lesson-vertical-540x960.png') });
+  await mv.evaluate(() => window.LadderLessons.show(9)); await mv.waitForSelector('#deck[data-slide="10"]');
+  await mv.locator('.wpb[data-tag="START_PB"]').scrollIntoViewIfNeeded();
+  const pbx = await mv.locator('.wpb[data-tag="START_PB"]').boundingBox();
+  await mv.mouse.move(pbx.x + 30, pbx.y + 20); await mv.mouse.down(); await mv.waitForTimeout(250);
+  ok((await mv.getAttribute('.wout[data-tag="LAMP"]', 'data-v')) === '1', 'vertical: press-and-hold works on the slide widget');
+  await quiet(mv); await mv.waitForTimeout(150);
+  await mv.screenshot({ path: path.join(shots, '28-lesson-vertical-widget-540x960.png') });
+  await mv.mouse.up();
+  await mv.close();
 
   ok(errors.length === 0, 'no console errors during whole run' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();

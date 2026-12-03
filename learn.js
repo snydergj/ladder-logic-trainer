@@ -266,5 +266,5 @@ function build(scId) {
   }
   return root;
 }
-window.LadderLearn = { build, content: { BASIC, TIMER } };
+window.LadderLearn = { build, has: (id) => id === 'seal' || id === 'horn', content: { BASIC, TIMER } };
 })();
