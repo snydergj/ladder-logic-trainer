@@ -2,7 +2,7 @@
 
 A browser-based, OpenPLC-style ladder simulator with an auto-grading "tutor". Wire up rungs, run them against a virtual conveyor, and get plain-language feedback on what went wrong. Plain HTML/CSS/JS — **no build step, no dependencies, no network calls**. Open `index.html`.
 
-**Live demo:** https://raw.githack.com/snydergj/ladder-logic-trainer/main/index.html (opens on the lesson list; Lesson 1: add `#lesson/1`; glossary: `#glossary`; practice scenarios: `#seal`, `#horn`). Served straight from this repo through the free githack CDN.
+**Live demo:** https://snydergj.github.io/ladder-logic-trainer/ (opens on the lesson list; Lesson 1: add `#lesson/1`; glossary: `#glossary`; practice scenarios: `#seal`, `#horn`). Hosted on GitHub Pages from the `main` branch. Fallback: https://raw.githack.com/snydergj/ladder-logic-trainer/main/index.html
 
 All scenarios are generic teaching examples (nothing vendor- or employer-specific).
 
@@ -39,4 +39,4 @@ The app now opens on a **lesson list** — a 20-lesson beginner course (one new 
 Lessons 2–20 are planned, not built yet (one per day). One timer (`T1`), TON only (no TOF/RTO/counters/OTL/OTU yet — added as their lessons arrive), flat branches, fixed tag lists per scenario, work-in-progress ladders are not saved (only learning progress is), simplified scan model, quiz pass/skip state is client-side only (so it is a learning aid, not a certificate), touch devices use click-to-place (no drag).
 
 ## Hosting
-The repo is plain static files, so any static host works. To use GitHub Pages instead: Settings → Pages → Source: *GitHub Actions*, then run the *Deploy static site to GitHub Pages* workflow (Actions tab).
+The repo is plain static files. The live site is GitHub Pages at https://snydergj.github.io/ladder-logic-trainer/, deployed from the `main` branch (repo root). A fallback copy is also available via [githack](https://raw.githack.com/snydergj/ladder-logic-trainer/main/index.html).
