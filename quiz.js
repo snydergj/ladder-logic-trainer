@@ -24,7 +24,26 @@ function runQ(id, prompt, build, bits, target, chipTags, explainYes, explainNo) 
     options: [{ text: 'Yes — ' + target + ' turns ON', correct: yes }, { text: 'No — ' + target + ' stays OFF', correct: !yes }], explain: yes ? explainYes : explainNo };
 }
 
+/* ---- data-driven banks (lessons). registerBank(id, items, meta)
+   items: [{type:'mcq', prompt, answer, wrong:[...], explain}
+           {type:'symbol', symbol:'XIC', prompt?, answer, wrong:[...], explain}       (symbol = LadderSymbols key)
+           {type:'run', prompt, rungs:[compact rung spec], bits:{TAG:1}, target, show:[tags], explainYes, explainNo}]
+   meta: {title, unlockText, passTitle, passText, failText, openLabel, reviewLabel, backLabel} */
+const BANKS = {};
+function fromData(it, i, id) {
+  const qid = it.id || (id + '-q' + (i + 1));
+  if (it.type === 'mcq') return mcq(qid, it.prompt, it.answer, it.wrong, it.explain);
+  if (it.type === 'symbol') return { id: qid, type: 'symbol', prompt: it.prompt || 'Which instruction is this symbol?', sym: it.symbol, symKey: it.symbol,
+    options: [{ text: it.answer, correct: true }, ...it.wrong.map((t) => ({ text: t, correct: false }))], explain: it.explain };
+  if (it.type === 'run') {
+    const build = () => window.LadderWidgets.buildProgram(it.rungs);
+    const bits = {}; Object.keys(it.bits || {}).forEach((k) => { bits[k] = typeof it.bits[k] === 'number' && !/\.ACC$/.test(k) ? !!it.bits[k] : it.bits[k]; });
+    return runQ(qid, it.prompt, build, bits, it.target, it.show || Object.keys(it.bits || {}), it.explainYes, it.explainNo);
+  }
+  throw new Error('quiz: unknown question type ' + it.type);
+}
 function questions(scId) {
+  if (BANKS[scId]) return BANKS[scId].items.map((it, i) => fromData(it, i, scId));
   const M = C.models, XIC = (t) => M.mkContact('XIC', t), XIO = (t) => M.mkContact('XIO', t);
   const coil = (t) => M.mkCoil(t);
   if (scId === 'horn') {
@@ -70,11 +89,16 @@ function questions(scId) {
 }
 
 /* ---- state ---- */
-let st = null, root = null, hooks = {};
+let st = null, root = null, hooks = {}, homeRoot = null;
+const LK = (x) => (window.LadderGlossary ? window.LadderGlossary.linkify(x) : x);
+const meta = () => (BANKS[st.scId] && BANKS[st.scId].meta) || {};
 const total = () => st.qs.length;
 const need = () => Math.ceil(total() * PASS_RATIO - 1e-9);
 
 function start(scId, o) {
+  const prevRoot = root;
+  if (o) root = o.mount || homeRoot;
+  if (prevRoot && prevRoot !== root) prevRoot.replaceChildren();   // only one live quiz in the DOM (ids are shared)
   hooks = o || hooks;
   const qs = R().shuffle(questions(scId)).map((q) => Object.assign({}, q, { options: R().shuffle(q.options) }));
   st = { scId, qs, i: 0, score: 0, answers: [], answered: false, done: false };
@@ -86,6 +110,7 @@ function el(t, props, ...kids) {
 }
 
 function figure(q) {
+  if (q.type === 'symbol' && q.symKey && window.LadderSymbols && window.LadderSymbols.has(q.symKey)) { const w = el('div', { class: 'qsym' }); w.append(window.LadderSymbols.svg(q.symKey)); return w; }
   if (q.type === 'symbol') { const w = el('div', { class: 'qsym' }); w.append(C.symbolSVG(q.sym === 'BRANCH' ? 'branch' : q.sym === 'TON' ? 'timer' : q.sym === 'OTE' ? 'coil' : 'contact', q.sym)); return w; }
   if (q.type === 'run') {
     const box = el('div', { class: 'qrung', id: 'qRung' });
@@ -99,16 +124,16 @@ function render() {
   if (st.done) return renderResults();
   const q = st.qs[st.i];
   const bar = el('div', { class: 'qbar' }, el('i', { style: 'width:' + Math.round((st.i / total()) * 100) + '%' }));
-  root.append(el('div', { class: 'qhead' }, el('h2', {}, 'Quiz · ' + C.SCENARIOS[st.scId].tab), el('span', { class: 'qcount', id: 'qCount' }, 'Question ' + (st.i + 1) + ' of ' + total()),
+  root.append(el('div', { class: 'qhead' }, el('h2', {}, meta().title || ('Quiz · ' + C.SCENARIOS[st.scId].tab)), el('span', { class: 'qcount', id: 'qCount' }, 'Question ' + (st.i + 1) + ' of ' + total()),
     el('span', { class: 'qscore' }, 'Score ' + st.score)), bar);
   const card = el('div', { class: 'qcard', 'data-qid': q.id, 'data-qtype': q.type });
-  card.append(el('p', { class: 'qprompt', html: q.prompt }));
+  card.append(el('p', { class: 'qprompt', html: LK(q.prompt) }));
   const f = figure(q); if (f) card.append(f);
   const opts = el('div', { class: 'qopts', role: 'group', 'aria-label': 'Answers' });
-  q.options.forEach((o, k) => opts.append(el('button', { type: 'button', class: 'qopt', 'data-i': k, onclick: () => answer(k) }, el('b', {}, letters[k]), el('span', { html: o.text }))));
+  q.options.forEach((o, k) => opts.append(el('button', { type: 'button', class: 'qopt', 'data-i': k, onclick: () => answer(k) }, el('b', {}, letters[k]), el('span', { html: LK(o.text) }))));
   card.append(opts, el('div', { class: 'qfb', id: 'qFb', hidden: true }));
   root.append(card);
-  root.append(el('div', { class: 'qfoot' }, el('button', { type: 'button', class: 'btn sm ghost', id: 'qReview', onclick: () => hooks.onReview && hooks.onReview() }, '← back to the reading')));
+  root.append(el('div', { class: 'qfoot' }, el('button', { type: 'button', class: 'btn sm ghost', id: 'qReview', onclick: () => hooks.onReview && hooks.onReview() }, meta().backLabel || '← back to the reading')));
 }
 function answer(k) {
   if (!st || st.answered) return;
@@ -119,7 +144,7 @@ function answer(k) {
   root.querySelectorAll('.qopt').forEach((b, i) => { b.disabled = true; if (q.options[i].correct) b.classList.add('right'); else if (i === k) b.classList.add('wrong'); });
   root.querySelector('.qscore').textContent = 'Score ' + st.score;
   const fb = root.querySelector('#qFb'); fb.hidden = false; fb.className = 'qfb ' + (ok ? 'good' : 'bad');
-  fb.append(el('div', { class: 'qverdict' }, ok ? '✓ Correct!' : '✗ Not quite.'), el('p', { html: q.explain }));
+  fb.append(el('div', { class: 'qverdict' }, ok ? '✓ Correct!' : '✗ Not quite.'), el('p', { html: LK(q.explain) }));
   if (q.type === 'run') {
     C.applyPower(q.ctx, q.P);     // reveal the power flow now that they have answered
     fb.append(el('div', { class: 'qchips' }, ...q.chips.map((c) => el('span', { class: 'qchip ' + (c.val ? 'on' : 'off') }, c.tag + ' = ' + c.val)),
@@ -142,25 +167,27 @@ function renderResults() {
   const wrong = st.answers.map((a, i) => ({ a, q: st.qs[i] })).filter((x) => !x.a.ok);
   const card = el('div', { class: 'qresult ' + (st.passed ? 'pass' : 'fail'), id: 'qResult' },
     el('div', { class: 'qbig' }, st.score + ' / ' + total(), el('small', {}, pct + '%')),
-    el('h3', {}, st.passed ? '🎉 Passed — the simulator is unlocked' : 'Not quite there yet'),
-    el('p', {}, st.passed ? 'Nice work. Head to the editor and build the circuit; the tutor will grade it.'
-      : 'You need ' + need() + ' of ' + total() + ' (80%) to unlock the simulator. Review the reading, then retry — the questions and answers are reshuffled.'));
+    el('h3', {}, st.passed ? (meta().passTitle || '🎉 Passed — the simulator is unlocked') : 'Not quite there yet'),
+    el('p', {}, st.passed ? (meta().passText || 'Nice work. Head to the editor and build the circuit; the tutor will grade it.')
+      : 'You need ' + need() + ' of ' + total() + ' (80%) to ' + (meta().unlockText || 'unlock the simulator') + '. ' + (meta().failText || 'Review the reading, then retry — the questions and answers are reshuffled.')));
   const actions = el('div', { class: 'qactions' });
-  if (st.passed) actions.append(el('button', { type: 'button', class: 'btn primary', id: 'qOpenSim', onclick: () => hooks.onOpenSim && hooks.onOpenSim() }, 'Open the simulator →'));
-  else actions.append(el('button', { type: 'button', class: 'btn primary', id: 'qReviewBtn', onclick: () => hooks.onReview && hooks.onReview() }, '← Review the reading'));
+  if (st.passed) actions.append(el('button', { type: 'button', class: 'btn primary', id: 'qOpenSim', onclick: () => hooks.onOpenSim && hooks.onOpenSim() }, meta().openLabel || 'Open the simulator →'));
+  else actions.append(el('button', { type: 'button', class: 'btn primary', id: 'qReviewBtn', onclick: () => hooks.onReview && hooks.onReview() }, meta().reviewLabel || '← Review the reading'));
   actions.append(el('button', { type: 'button', class: 'btn', id: 'qRetry', onclick: () => start(st.scId) }, st.passed ? 'Retake quiz' : 'Retry quiz (shuffled)'));
   card.append(actions);
   if (wrong.length) {
     card.append(el('h4', {}, 'Worth another look'));
-    wrong.forEach((w) => card.append(el('div', { class: 'qmiss' }, el('p', { html: w.q.prompt }),
-      el('p', { class: 'ans' }, el('b', {}, 'Answer: '), el('span', { html: (w.q.options.find((o) => o.correct) || {}).text })), el('p', { class: 'why', html: w.q.explain }))));
+    wrong.forEach((w) => card.append(el('div', { class: 'qmiss' }, el('p', { html: LK(w.q.prompt) }),
+      el('p', { class: 'ans' }, el('b', {}, 'Answer: '), el('span', { html: LK((w.q.options.find((o) => o.correct) || {}).text) })), el('p', { class: 'why', html: LK(w.q.explain) }))));
   }
   root.append(card);
 }
 
 window.LadderQuiz = {
   PASS_RATIO,
-  init(core, mount) { C = core; root = mount; },
+  init(core, mount) { C = core; root = mount; homeRoot = mount; },
+  registerBank(id, items, m) { BANKS[id] = { items, meta: m || {} }; },
+  hasBank: (id) => !!BANKS[id],
   start, need: () => st ? need() : 0,
   /* test helpers */
   order: () => st ? st.qs.map((q) => q.id) : [],
