@@ -651,6 +651,10 @@ function symbolSVG(kind, type) {
   return svg;
 }
 
+/* ---- hooks for the learning flow (learn.js / quiz.js / tips.js / flow.js) ---- */
+const CORE = { hooks: {} };
+const tipHook = (t) => { try { CORE.hooks.tip && CORE.hooks.tip(t); } catch (e) { console.warn('tip hook', e); } };
+
 /* ---- app state ---- */
 let curId = 'seal';
 const programs = { seal: null, horn: null };
@@ -682,20 +686,22 @@ function setArmed(tool) {
     : 'Pick a part, then click a <b>+</b> slot on the rung — or drag it there.';
 }
 function insertInto(list, idx, area, tool) {
+  let trig = 'place_contact';
   if (area === 'out') {
-    if (tool === 'OTE') list.splice(idx, 0, mkCoil(sc().coilTags.length === 1 ? sc().coilTags[0] : ''));
-    else if (tool === 'TON') list.splice(idx, 0, mkTimer(sc().timerTags[0] || 'T1', 1000, 'ms'));
+    if (tool === 'OTE') { list.splice(idx, 0, mkCoil(sc().coilTags.length === 1 ? sc().coilTags[0] : '')); trig = 'place_coil'; }
+    else if (tool === 'TON') { list.splice(idx, 0, mkTimer(sc().timerTags[0] || 'T1', 1000, 'ms')); trig = 'ton'; }
     else return toast('Only output instructions (OTE' + (sc().palette.includes('TON') ? ', TON' : '') + ') go in the output area at the right end of the rung.');
   } else {
     if (tool === 'OTE') return toast('Output coils go at the right end of the rung, in the output slot.');
     if (tool === 'TON') return toast('Timers are outputs: drop the TON in the output slot at the right end of the rung.');
     if (tool === 'BRANCH') {
       if (area === 'path') return toast('Nested branches aren\'t supported in this prototype — keep it flat.');
-      list.splice(idx, 0, mkBranch());
+      list.splice(idx, 0, mkBranch()); trig = 'branch';
     } else list.splice(idx, 0, mkContact(tool, ''));
   }
   setArmed(null);
   onProgramChange();
+  tipHook(trig);
 }
 function onProgramChange() { renderEditor(); if (lastGrade) markStale(); }
 
@@ -732,7 +738,7 @@ function renderSeries(nodes, sid, area, ctx) {
 }
 function tagSelect(n, options, ctx) {
   if (ctx.readonly) return h('div', { class: 'taglabel' }, n.tag || '?');
-  return h('select', { class: 'tag' + (n.tag ? '' : ' unset'), 'aria-label': 'Tag', onchange: (e) => { n.tag = e.target.value; onProgramChange(); } },
+  return h('select', { class: 'tag' + (n.tag ? '' : ' unset'), 'aria-label': 'Tag', onchange: (e) => { n.tag = e.target.value; onProgramChange(); if (n.tag) tipHook(n.tag === 'STOP_PB' ? 'tag_stop' : (n.kind === 'contact' && (n.tag === 'MOTOR' || n.tag === 'RUN_REQ')) ? 'tag_seal' : 'tag'); } },
     h('option', { value: '' }, '— tag —'), options.map((t) => h('option', { value: t, selected: n.tag === t }, t)));
 }
 function renderNode(n, list, idx, ctx) {
@@ -1045,6 +1051,7 @@ function setScenario(id, opts) {
   document.body.dataset.scenario = id;
   renderPalette(); resetTutor(); renderEditor(); updateIO(live.bits, live.phys);
   if (!(opts && opts.noHash)) { try { history.replaceState(null, '', '#' + S_.hash); } catch (_) {} }
+  if (CORE.hooks.onScenario) CORE.hooks.onScenario(id);
 }
 
 /* ---- wiring ---- */
@@ -1076,7 +1083,7 @@ function init() {
   const tabs = $('#scenarioTabs');
   SCENARIO_ORDER.forEach((id) => tabs.append(h('button', { type: 'button', 'data-id': id, onclick: () => setScenario(id) }, SCENARIOS[id].tab)));
   initIO();
-  $('#runBtn').addEventListener('click', () => setRunning(!running));
+  $('#runBtn').addEventListener('click', () => { setRunning(!running); if (running) tipHook('run'); });
   $('#gradeBtn').addEventListener('click', () => gradeAndShow());
   $('#showSolBtn').addEventListener('click', showSolution);
   $('#loadSolBtn').addEventListener('click', () => { loadProgram(sc().solution(false)); toast('Solution loaded — press RUN, then hold START.'); });
@@ -1095,7 +1102,7 @@ function init() {
 
 /* Public API (used by the headless verification script; handy for plugging in other UIs) */
 window.LadderTrainer = {
-  version: '0.2.0', LLM_CONFIG,
+  version: '0.3.0', LLM_CONFIG,
   scenarios: SCENARIO_ORDER.slice(),
   setScenario, getScenario: () => curId,
   getProgram: () => JSON.parse(JSON.stringify(serializeProgram(program))),
@@ -1108,6 +1115,10 @@ window.LadderTrainer = {
   models: { solutionSeal, brokenSeal, solutionHorn, brokenHorn, mkContact, mkCoil, mkTimer, mkBranch, mkRung },
   setRunning, getBits: () => ({ ...live.bits })
 };
+
+Object.assign(CORE, { $, $$, h, s, symbolSVG, renderRungs, applyPower, scanProgram, newBits, SCENARIOS, SCENARIO_ORDER, toast, setScenario, getScenario: () => curId,
+  models: { mkContact, mkCoil, mkTimer, mkBranch, mkRung } });
+window.LadderCore = CORE;
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -24,6 +24,24 @@
   </div>
 </header>
 
+<div class="stepbar" id="stepbar">
+  <ol class="stepper" id="stepper" aria-label="Progress: Learn, Quiz, Build">
+    <li><button type="button" data-step="learn"><i>1</i><span>Learn</span></button></li>
+    <li class="sep" aria-hidden="true">›</li>
+    <li><button type="button" data-step="quiz"><i>2</i><span>Quiz</span></button></li>
+    <li class="sep" aria-hidden="true">›</li>
+    <li><button type="button" data-step="build"><i>3</i><span>Build</span></button></li>
+  </ol>
+  <div class="stepright">
+    <span class="muted small" id="stepNote"></span>
+    <a href="#" id="skipBuild" class="skip">skip to build →</a>
+    <label class="tipsw" title="Random real-world tips while you build"><input type="checkbox" id="tipsToggle" checked><span class="sw" aria-hidden="true"></span><span>Pro tips</span></label>
+  </div>
+</div>
+
+<section id="learnView" class="view" aria-label="Learn"><div id="learnBody"></div></section>
+<section id="quizView" class="view" aria-label="Quiz"><div id="quizBody"></div></section>
+
 <main class="grid">
   <section class="panel plant-panel" id="plantPanel">
     <div class="testbar" id="testBar" hidden></div>
@@ -152,6 +170,11 @@
 </main>
 
 <div class="toast" id="toast" role="status"></div>
+<aside class="tip" id="tipToast" role="status" aria-live="polite" hidden>
+  <div class="tip-ico" aria-hidden="true">💡</div>
+  <div class="tip-body"><div class="tip-title">Pro tip <span class="tip-cat"></span></div><div class="tip-text"></div></div>
+  <button type="button" class="tip-x" aria-label="Dismiss tip">×</button>
+</aside>
 
 <div class="modal" id="solModal" hidden>
   <div class="modal-card">
@@ -167,5 +190,9 @@
 </div>
 
 <script src="app.js"></script>
+<script src="learn.js"></script>
+<script src="tips.js"></script>
+<script src="quiz.js"></script>
+<script src="flow.js"></script>
 </body>
 </html>
