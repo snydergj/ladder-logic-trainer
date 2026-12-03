@@ -22,7 +22,7 @@ jobs:
       - name: Stage site (static files only)
         run: |
           mkdir _site
-          cp index.html styles.css app.js _site/
+          cp index.html styles.css app.js learn.js tips.js quiz.js flow.js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
