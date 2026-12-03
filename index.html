@@ -6,16 +6,21 @@
 <title>LADDER//LAB — PLC ladder-logic trainer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%272%27 width=%2728%27 height=%2728%27 rx=%277%27 fill=%27%230a0e16%27 stroke=%27%2325e07c%27 stroke-width=%273%27/%3E%3Cpath d=%27M8 11h16M8 21h16%27 stroke=%27%2325e07c%27 stroke-width=%273%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="lessons.css">
 </head>
-<body>
+<body data-view="home">
 <header class="top">
   <div class="brand">
     <div class="logo" aria-hidden="true"><span></span><span></span></div>
     <div>
       <h1>LADDER<span>//</span>LAB</h1>
-      <p class="sub" id="subTitle">Scenario 1 · Start/Stop Motor with Seal-in</p>
+      <p class="sub" id="subTitle">PLC ladder-logic trainer</p>
     </div>
   </div>
+  <nav class="appnav" aria-label="App">
+    <a href="#home" class="navbtn" id="navHome">🏠 <span>Lessons</span></a>
+    <button type="button" class="navbtn" id="glossBtn" aria-label="Open the glossary">📖 <span>Glossary</span></button>
+  </nav>
   <nav class="tabs" id="scenarioTabs" aria-label="Scenario picker"></nav>
   <div class="runbar">
     <div class="scan" id="scanInfo">Scan —</div>
@@ -24,7 +29,12 @@
   </div>
 </header>
 
+<section id="homeView" class="view" aria-label="Lessons"><div id="homeBody"></div></section>
+<section id="lessonView" class="view" aria-label="Lesson"><div id="lessonBody"></div></section>
+<section id="glossaryView" class="view" aria-label="Glossary"><div id="glossaryBody"></div></section>
+
 <div class="stepbar" id="stepbar">
+  <div class="lessonbar" id="lessonBar"></div>
   <ol class="stepper" id="stepper" aria-label="Progress: Learn, Quiz, Build">
     <li><button type="button" data-step="learn"><i>1</i><span>Learn</span></button></li>
     <li class="sep" aria-hidden="true">›</li>
@@ -82,6 +92,7 @@
         <rect id="lampAmber" class="lamp amber" x="366" y="44" width="34" height="30" rx="6"/>
         <rect id="lampGreen" class="lamp green" x="366" y="76" width="34" height="30" rx="6"/>
       </svg>
+      <div class="plant-dyn" id="plantDyn"></div>
       <div class="plant-status" id="plantStatus">MOTOR STOPPED</div>
     </div>
   </section>
@@ -147,6 +158,7 @@
       <div class="motor-led" id="motorLed">OFF</div>
       <div class="bit" data-bit="MOTOR"><i></i><b>0</b></div>
     </div>
+    <div id="ioDyn"></div>
     <p class="muted small keys" id="keysHint">Keys: hold <kbd>S</kbd> = START · hold <kbd>X</kbd> = STOP · <kbd>O</kbd> = toggle overload</p>
   </section>
 
@@ -190,9 +202,14 @@
 </div>
 
 <script src="app.js"></script>
+<script src="glossary.js"></script>
+<script src="glossary-ui.js"></script>
 <script src="learn.js"></script>
 <script src="tips.js"></script>
 <script src="quiz.js"></script>
 <script src="flow.js"></script>
+<script src="widgets.js"></script>
+<script src="lessons/manifest.js"></script>
+<script src="lessons.js"></script>
 </body>
 </html>
