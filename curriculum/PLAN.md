@@ -1,34 +1,34 @@
-# LADDER//LAB — 20-lesson beginner curriculum
+# Ladder Lab — 20-lesson beginner curriculum
 
 **Audience:** beginners — engineers who are new to PLCs, interns, career-changers. Nobody is assumed to know the terms.
 **Promise of every lesson:** see it, poke it, then build it. Short sentences. Every abbreviation spelled out. Every term is a tappable glossary link.
-**Shape of every lesson:** interactive slide deck (one symbol/idea per slide, in the order a program builds up) → quiz (5–8 questions, 80 % to pass) → build exercise in the simulator (graded by the rule-based tutor).
-**Cadence:** one new lesson per day, 2026-12-03 → 2026-12-22. The daily routine follows `curriculum/DAILY_RUN.md` and the file format in `curriculum/LESSON_FORMAT.md`.
+**Shape of every lesson:** interactive slide deck (one symbol/idea per slide, in the order a program builds up) → quiz (exactly 8 questions, 7 to pass) → build exercise in the simulator (graded by the rule-based tutor).
+**Cadence:** one new lesson per day, 2026-12-03 → 2026-12-24 (Lesson 2 builds 2026-12-06, then one per day; shifted two days after the usage pause on 2026-12-04/05). The daily routine follows `curriculum/DAILY_RUN.md` and the file format in `curriculum/LESSON_FORMAT.md`.
 
 Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 'ready'` · **planned** = outline only.
 
 | # | Date | Title | Build exercise | Engine work needed first | Status |
 |---|------|-------|----------------|--------------------------|--------|
 | 1 | 2026-12-03 | What is a PLC? Your first rung | `l1-lamp` — START_PB → LAMP | — | **done** |
-| 2 | 2026-12-04 | Normally closed devices & the XIO contact | `l2-*` — "machine stopped" lamp with XIO | — | planned |
-| 3 | 2026-12-05 | AND logic: contacts in series | `l3-*` — guard door AND start → lamp/motor | — | planned |
-| 4 | 2026-12-06 | OR logic: parallel branches | `l4-*` — two stations, either lights the lamp | — | planned |
-| 5 | 2026-12-07 | Start/Stop with a seal-in | **`seal`** (existing scenario 1) | — | planned |
-| 6 | 2026-12-08 | Stop buttons, overloads & fail-safe wiring | `l6-*` — STOP + OL + broken-wire test | reuse `stopcmp` widget from L1 | planned |
-| 7 | 2026-12-09 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-*` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | planned |
-| 8 | 2026-12-10 | Internal bits, memory & the one-coil rule | `l8-*` — RUN_REQ memory bit drives two outputs | internal-bit rows in dynamic I/O | planned |
-| 9 | 2026-12-11 | Timers I: TON on-delay | `l9-*` — lamp on 3 s after a switch | — (TON exists) | planned |
-| 10 | 2026-12-12 | Timers II: TOF off-delay | `l10-*` — fan runs 5 s after heater stops | **TOF** in engine | planned |
-| 11 | 2026-12-13 | Timers III: RTO retentive timer & RES | `l11-*` — runtime counter with reset | **RTO + RES** in engine | planned |
-| 12 | 2026-12-14 | Project: conveyor start warning horn | **`horn`** (existing scenario 2) | — | planned |
-| 13 | 2026-12-15 | Counters: CTU, CTD and RES | `l13-*` — count 5 boxes, then stop | **CTU/CTD** (+ edge detect) | planned |
-| 14 | 2026-12-16 | One-shots (ONS) & signal edges | `l14-*` — one press = one count/toggle | **ONS** | planned |
-| 15 | 2026-12-17 | Compare instructions (EQU, NEQ, GRT, LES…) | `l15-*` — level > 80 → HIGH lamp | numeric tags + **compare** boxes | planned |
-| 16 | 2026-12-18 | Analog basics & scaling | `l16-*` — scale raw 0–32767 to 0–100 % | analog slider input + **SCP/CPT** (simplified) | planned |
-| 17 | 2026-12-19 | Tank level control with hysteresis | `l17-*` — pump on < 20 %, off > 80 % | tank plant graphic | planned |
-| 18 | 2026-12-20 | Sequencing: steps & state logic | `l18-*` — fill → mix → drain | step bits / timers (uses existing parts) | planned |
-| 19 | 2026-12-21 | Troubleshooting & reading someone else’s ladder | `l19-*` — find and fix 3 planted faults | "fault" mode: preloaded broken program | planned |
-| 20 | 2026-12-22 | Capstone: a mini sorting machine | `l20-*` — full machine, many checks | sorter plant graphic | planned |
+| 2 | 2026-12-06 | Normally closed devices & the XIO contact | `l2-*` — "machine stopped" lamp with XIO | — | planned |
+| 3 | 2026-12-07 | AND logic: contacts in series | `l3-*` — guard door AND start → lamp/motor | — | planned |
+| 4 | 2026-12-08 | OR logic: parallel branches | `l4-*` — two stations, either lights the lamp | — | planned |
+| 5 | 2026-12-09 | Start/Stop with a seal-in | **`seal`** (existing scenario 1) | — | planned |
+| 6 | 2026-12-10 | Stop buttons, overloads & fail-safe wiring | `l6-*` — STOP + OL + broken-wire test | reuse `stopcmp` widget from L1 | planned |
+| 7 | 2026-12-11 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-*` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | planned |
+| 8 | 2026-12-12 | Internal bits, memory & the one-coil rule | `l8-*` — RUN_REQ memory bit drives two outputs | internal-bit rows in dynamic I/O | planned |
+| 9 | 2026-12-13 | Timers I: TON on-delay | `l9-*` — lamp on 3 s after a switch | — (TON exists) | planned |
+| 10 | 2026-12-14 | Timers II: TOF off-delay | `l10-*` — fan runs 5 s after heater stops | **TOF** in engine | planned |
+| 11 | 2026-12-15 | Timers III: RTO retentive timer & RES | `l11-*` — runtime counter with reset | **RTO + RES** in engine | planned |
+| 12 | 2026-12-16 | Project: conveyor start warning horn | **`horn`** (existing scenario 2) | — | planned |
+| 13 | 2026-12-17 | Counters: CTU, CTD and RES | `l13-*` — count 5 boxes, then stop | **CTU/CTD** (+ edge detect) | planned |
+| 14 | 2026-12-18 | One-shots (ONS) & signal edges | `l14-*` — one press = one count/toggle | **ONS** | planned |
+| 15 | 2026-12-19 | Compare instructions (EQU, NEQ, GRT, LES…) | `l15-*` — level > 80 → HIGH lamp | numeric tags + **compare** boxes | planned |
+| 16 | 2026-12-20 | Analog basics & scaling | `l16-*` — scale raw 0–32767 to 0–100 % | analog slider input + **SCP/CPT** (simplified) | planned |
+| 17 | 2026-12-21 | Tank level control with hysteresis | `l17-*` — pump on < 20 %, off > 80 % | tank plant graphic | planned |
+| 18 | 2026-12-22 | Sequencing: steps & state logic | `l18-*` — fill → mix → drain | step bits / timers (uses existing parts) | planned |
+| 19 | 2026-12-23 | Troubleshooting & reading someone else’s ladder | `l19-*` — find and fix 3 planted faults | "fault" mode: preloaded broken program | planned |
+| 20 | 2026-12-24 | Capstone: a mini sorting machine | `l20-*` — full machine, many checks | sorter plant graphic | planned |
 
 > **Engine work rule:** if a lesson needs an instruction the scan engine does not have yet, add it first (scan engine in `app.js` → `evalNode`/`evalTimer`/`scanProgram`, renderer `renderOutput`/`symbolSVG`, palette `renderPalette` defs, widget token parser `widgets.js parseTok`, `LadderSymbols` already draws OTL/OTU/TOF/RTO/CTU/CTD/RES/ONS/EQU/GRT/LES), then add engine tests to `tests/verify.js`, then build the lesson. Keep existing instructions’ behaviour unchanged — all prior checks must still pass.
 
@@ -42,7 +42,7 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 **Quiz (8, pass 7):** PLC stands for; identify XIC symbol; identify OTE symbol; "will LAMP turn on?" (START_PB = 1); scan order; NO button at rest → bit 0; why NC + XIC for STOP (fail-safe); NO + XIO wire-break is dangerous.
 **Build:** `l1-lamp` — wire XIC START_PB → OTE LAMP. Checks: idle off · press → on · release → off · press again → on. Hints for XIO-instead-of-XIC, no condition, missing coil, untagged part.
 
-## Lesson 2 — Normally closed devices & the XIO contact · 2026-12-04 · planned
+## Lesson 2 — Normally closed devices & the XIO contact · 2026-12-06 · planned
 **Objectives:** explain why an NC device reads 1 at rest; use XIO to mean “NOT”; read the truth table of XIC vs XIO; apply XIO to a “machine stopped” lamp and other “NOT” uses.
 **New symbols/terms:** XIO (Examine If Open) in full, NC device in full, truth table, NOT logic, “examine on / examine off”, double negative, limit switch (NC).
 **Builds on L1 (do not duplicate):** Lesson 1 already has the live STOP wiring comparison (`stopcmp`: NC+XIC vs NO+XIO, cut-the-wire, mismatch). Open with a short recap of that slide (reuse the widget or link to `#lesson/1/s/stop-wiring`) — do not rebuild the fail-safe / broken-wire comparison here. Then go deeper on XIO itself.
@@ -51,7 +51,7 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 **Quiz ideas:** NC button at rest bit; XIO symbol; run-Q: XIO with bit 0; run-Q: XIC on NC button pressed; which pair behaves the same; truth table gap-fill (mcq). Leave the “broken STOP wire / fail-safe” questions to L1 (already there) and L6 (deeper).
 **Build:** `l2-stopped-lamp` — inputs: `RUN_SW` (switch NO); outputs: `STOPPED_LAMP` (red). Lamp on whenever RUN_SW is off (XIO RUN_SW). Checks: idle → lamp on; switch on → off; off again → on.
 
-## Lesson 3 — AND logic: contacts in series · 2026-12-05 · planned
+## Lesson 3 — AND logic: contacts in series · 2026-12-07 · planned
 **Objectives:** build series rungs; say “AND” out loud; use an interlock (permissive) such as a guard door; understand order doesn’t matter for the result.
 **New symbols/terms:** series, AND, interlock, permissive, guard door switch, two-hand control (concept only; real two-hand control needs safety hardware — say so).
 **Slide outline:** recap rung → two contacts in series → power must pass both → AND truth table → interlock idea (guard door) → order of contacts (same result) → three in a row → don’t: confuse AND with OR → real examples → recap.
@@ -59,7 +59,7 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 **Quiz:** run-Qs with two bits; identify a series rung picture; “which input combination turns the motor on?”; interlock definition.
 **Build:** `l3-guarded-start` — START_PB (NO) + DOOR_CLOSED (switch) → MOTOR (motor). Checks: idle off; door open + START → off; door closed + START → on; release START → off.
 
-## Lesson 4 — OR logic: parallel branches · 2026-12-06 · planned
+## Lesson 4 — OR logic: parallel branches · 2026-12-08 · planned
 **Objectives:** draw a branch; say “OR”; avoid the empty-branch trap; combine AND + OR on one rung.
 **New symbols/terms:** branch, parallel, OR, branch start/end, nested branch (mention only, not supported).
 **Slide outline:** recap AND → second path idea → branch symbol → OR truth table → two stations (either button lights lamp) → empty path = bare wire (trap) → AND + OR together (`XIC A (XIC B | XIC C)`) → reading branches → recap.
@@ -67,7 +67,7 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 **Quiz:** branch symbol (symbol `BRANCH`); run-Q OR; empty-branch consequence; which rung is OR.
 **Build:** `l4-two-stations` — PB_A, PB_B (NO) → LAMP. Checks: idle off; A → on; B → on; both → on; none → off.
 
-## Lesson 5 — Start/Stop with a seal-in · 2026-12-07 · planned
+## Lesson 5 — Start/Stop with a seal-in · 2026-12-09 · planned
 **Objectives:** explain why a momentary START needs a seal-in; build the classic start/stop rung; prove STOP wins.
 **New symbols/terms:** seal-in, holding contact, latch (concept), contactor, auxiliary contact (concept), “STOP wins”.
 **Slide outline:** problem: lamp goes off when START released → idea: output holds itself → MOTOR contact in parallel with START → add STOP in series (XIC on an NC STOP — recap L2) → STOP wins (series beats branch) → common mistakes (STOP inside the branch, XIO STOP) → recap.
@@ -75,7 +75,7 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 **Quiz:** seal-in purpose; run-Q seal holding; run-Q STOP pressed; where does STOP go.
 **Build:** **existing scenario `seal`** (`build: { scenario: 'seal', … }`). Keep its old Learn/Quiz pages working as the practice version. When opened from the lesson, the lesson bar replaces the old stepper.
 
-## Lesson 6 — Stop buttons, overloads & fail-safe wiring · 2026-12-08 · planned
+## Lesson 6 — Stop buttons, overloads & fail-safe wiring · 2026-12-10 · planned
 **Objectives:** apply fail-safe thinking to a start/stop + overload circuit; add an overload (OL) contact in series; explain why a tripped OL must not auto-restart; know that E-stops are hardwired safety, not just PLC logic.
 **New symbols/terms:** OL (overload relay) in full, trip/reset, auto-restart hazard; deeper look at E-stop and safety relays (previewed in L1).
 **Builds on L1 (do not duplicate):** the NC+XIC vs NO+XIO comparison, cut-the-wire demo and “contact matches the bit, not the label” rule already live on Lesson 1’s `stopcmp` slide (also embedded on the seal-in learn page). Reuse that widget or link to `#lesson/1/s/stop-wiring` as a recap — do not rebuild the side-by-side from scratch. Then go deeper.
@@ -84,7 +84,7 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 **Quiz:** OL purpose; where OL goes; no auto-restart after reset; e-stop is hardwired. (L1 already asks why NC+XIC and what a broken NO+XIO wire does — don’t repeat those verbatim.)
 **Build:** `l6-safe-motor` — START_PB, STOP_PB (NC), OL (NC) → MOTOR with seal-in. Checks like scenario 1 + OL trip + no restart.
 
-## Lesson 7 — Latch & unlatch (OTL/OTU) vs seal-in · 2026-12-09 · planned
+## Lesson 7 — Latch & unlatch (OTL/OTU) vs seal-in · 2026-12-11 · planned
 **Engine first:** add `OTL`/`OTU` coils (retentive set/reset of a bit) to scan engine, renderer, palette, widget tokens `OTL:TAG`/`OTU:TAG`, tests.
 **Objectives:** use OTL/OTU; compare with a seal-in; understand what happens after a power cycle / PLC STOP→RUN (latched bits stay on).
 **New symbols/terms:** OTL (Output Latch), OTU (Output Unlatch), retentive, power cycle, alarm acknowledge.
@@ -92,58 +92,58 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 **Widgets:** `ladder` OTL/OTU pair with two buttons; side-by-side seal-in vs latch with a “power cycle” button (ladder `runSwitch`).
 **Build:** `l7-alarm` — HIGH_TEMP switch latches ALARM_LAMP via OTL; ACK_PB unlatches via OTU only if HIGH_TEMP cleared.
 
-## Lesson 8 — Internal bits, memory & the one-coil rule · 2026-12-10 · planned
+## Lesson 8 — Internal bits, memory & the one-coil rule · 2026-12-12 · planned
 **Objectives:** use internal (memory) bits; name tags well; avoid double coils; read rungs top-down (later rungs see new values).
 **New symbols/terms:** internal bit, memory bit, double coil, scan order effects, tag naming.
 **Widgets:** `ladder` with two rungs driving the same coil (double-coil demo); RUN_REQ memory bit feeding two outputs; tag-naming mini-quiz.
 **Build:** `l8-run-request` — START/STOP latch RUN_REQ (memory), RUN_REQ drives MOTOR and GREEN_LAMP; no double coils (lint check).
 
-## Lesson 9 — Timers I: TON on-delay · 2026-12-11 · planned
+## Lesson 9 — Timers I: TON on-delay · 2026-12-13 · planned
 **Objectives:** use a TON; read PRE/ACC; use EN/TT/DN bits; know TON resets when its rung goes false.
 **New symbols/terms:** TON, PRE, ACC, EN, TT, DN, ms vs s, timing diagram.
 **Widgets:** `ladder` `XIC:SW → TON:T1:3s` + `XIC:T1.DN → OTE:LAMP` (rungs with timer token), bit chips for T1.EN/T1.TT/T1.DN; release-early demo (reset).
 **Quiz:** reuse ideas from the horn scenario quiz (DN meaning, TT meaning, reset rule, run-Q with ACC < PRE).
 **Build:** `l9-delay-lamp` — switch on → lamp after 3 s; switch off → lamp off immediately and timer resets (waitFor check).
 
-## Lesson 10 — Timers II: TOF off-delay · 2026-12-12 · planned
+## Lesson 10 — Timers II: TOF off-delay · 2026-12-14 · planned
 **Engine first:** TOF (DN true while rung true and for PRE after it goes false).
 **Build:** `l10-fan-rundown` — HEATER switch; FAN runs while heater on and 5 s after.
 
-## Lesson 11 — Timers III: RTO retentive timer & RES · 2026-12-13 · planned
+## Lesson 11 — Timers III: RTO retentive timer & RES · 2026-12-15 · planned
 **Engine first:** RTO (holds ACC when rung false) + RES coil (clears timer/counter).
 **Build:** `l11-service-reminder` — MOTOR_RUN accumulates; SERVICE_LAMP after 10 s total runtime; RESET_PB clears.
 
-## Lesson 12 — Project: conveyor start warning horn · 2026-12-14 · planned
+## Lesson 12 — Project: conveyor start warning horn · 2026-12-16 · planned
 **Objectives:** combine seal-in + internal bit + TON + TT/DN into a real start-up sequence.
 **Slides:** recap seal-in → RUN_REQ memory bit → TON on RUN_REQ → TT drives horn → DN drives motor → STOP resets everything → walkthrough timing diagram → recap.
 **Build:** **existing scenario `horn`** (`build: { scenario: 'horn', … }`).
 
-## Lesson 13 — Counters: CTU, CTD and RES · 2026-12-15 · planned
+## Lesson 13 — Counters: CTU, CTD and RES · 2026-12-17 · planned
 **Engine first:** CTU/CTD with rising-edge counting, `.ACC/.PRE/.DN`, RES.
 **Build:** `l13-batch` — PART_EYE sensor counts boxes; after 5, BATCH_DONE lamp; RESET_PB.
 
-## Lesson 14 — One-shots (ONS) & signal edges · 2026-12-16 · planned
+## Lesson 14 — One-shots (ONS) & signal edges · 2026-12-18 · planned
 **Engine first:** ONS (true for one scan on false→true).
 **Build:** `l14-toggle` — one PB toggles a lamp on/off (ONS + latch logic).
 
-## Lesson 15 — Compare instructions (EQU, NEQ, GRT, LES, GEQ, LEQ) · 2026-12-17 · planned
+## Lesson 15 — Compare instructions (EQU, NEQ, GRT, LES, GEQ, LEQ) · 2026-12-19 · planned
 **Engine first:** numeric tags, compare boxes as contacts; widget input type `slider` for a number.
 **Build:** `l15-level-alarms` — LEVEL slider; HIGH lamp > 80, LOW lamp < 20.
 
-## Lesson 16 — Analog basics & scaling · 2026-12-18 · planned
+## Lesson 16 — Analog basics & scaling · 2026-12-20 · planned
 **Engine first:** analog input slider (raw 0–32767 or 4–20 mA), simple scaling instruction (SCP-style) or CPT formula.
 **Build:** `l16-scale` — show % level from raw counts; compare against setpoints.
 
-## Lesson 17 — Tank level control with hysteresis · 2026-12-19 · planned
+## Lesson 17 — Tank level control with hysteresis · 2026-12-21 · planned
 **Engine first:** tank plant graphic (level rises when pump on, falls with demand).
 **Build:** `l17-tank` — PUMP on below 20 %, off above 80 %, no chatter; HIGH alarm latch.
 
-## Lesson 18 — Sequencing: steps & state logic · 2026-12-20 · planned
+## Lesson 18 — Sequencing: steps & state logic · 2026-12-22 · planned
 **Build:** `l18-mixer` — START → FILL (until level) → MIX (TON 5 s) → DRAIN (until empty) → done; STOP aborts. Uses step bits + timers.
 
-## Lesson 19 — Troubleshooting & reading someone else’s ladder · 2026-12-21 · planned
+## Lesson 19 — Troubleshooting & reading someone else’s ladder · 2026-12-23 · planned
 **Objectives:** follow power flow; find the blocking contact; cross-reference a tag; use the I/O LEDs vs program view; force vs simulate (concept, with safety warning).
 **Build:** `l19-fix-it` — scenario loads a pre-built program with 3 planted faults (XIO instead of XIC, double coil, missing seal); learner fixes it until checks pass (needs scenario option `start: <program>`).
 
-## Lesson 20 — Capstone: a mini sorting machine · 2026-12-22 · planned
+## Lesson 20 — Capstone: a mini sorting machine · 2026-12-24 · planned
 **Build:** `l20-sorter` — conveyor start/stop with warning horn, PART_EYE + HEIGHT_EYE, tall parts diverted by a gate solenoid (TON pulse), counter of good parts, full-batch stop. Many graded checks; certificate-style completion screen.
