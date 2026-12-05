@@ -1,4 +1,4 @@
-/* LADDER//LAB — symbol drawings, glossary search panel, [[term]] links and popovers.
+/* Ladder Lab — symbol drawings, glossary search panel, [[term]] links and popovers.
    Exposes window.LadderSymbols and window.LadderGlossary. Data comes from glossary.js (window.LADDER_GLOSSARY).
    No dependencies; safe to load before or after app.js. */
 (function () {

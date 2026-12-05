@@ -83,7 +83,7 @@ body[data-armed] .armhint{color:var(--green)}
 .rungs{display:flex;flex-direction:column;gap:8px;overflow-x:auto;padding-bottom:4px}
 .rung{position:relative;padding-top:16px;min-width:max-content}
 .rung-head{position:absolute;top:0;left:0;display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted)}
-.rung-head button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:0}.rung-head button:hover{color:var(--red)}
+.rung-head button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:0}.rung-head button:hover{color:var(--amber)}
 .rung-body{display:flex;align-items:stretch;background:rgba(255,255,255,.015);border-radius:8px}
 .rail{width:4px;background:#3a4a68;border-radius:2px;flex:none;transition:.1s}
 .rail.l[data-p="1"]{background:var(--wire-on);box-shadow:0 0 8px rgba(37,224,124,.6)}
@@ -106,7 +106,7 @@ body[data-armed] .slot .plus{opacity:1;border-color:var(--green);color:var(--gre
 .cell .taglabel{position:absolute;top:0;left:0;right:0;height:18px;text-align:center;font:600 11px/18px var(--mono);color:#cfe6ff}
 .cell svg{position:absolute;top:18px;left:0;width:84px;height:40px;cursor:pointer;overflow:visible}
 .cell .instr{position:absolute;bottom:0;left:0;right:0;height:18px;text-align:center;font:11px/18px var(--mono);color:var(--muted)}
-.cell .del{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;border:none;background:#2a1a22;color:#ff8a96;font-size:11px;line-height:14px;padding:0;cursor:pointer;opacity:.35;z-index:3}
+.cell .del{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;border:none;background:#2a2418;color:var(--amber);font-size:11px;line-height:14px;padding:0;cursor:pointer;opacity:.35;z-index:3}
 .cell:hover .del{opacity:1}
 .sym line,.sym path{stroke-width:2.6;stroke-linecap:round;fill:none}
 .sym .wl,.sym .wr{stroke:var(--wire-off);transition:stroke .08s}

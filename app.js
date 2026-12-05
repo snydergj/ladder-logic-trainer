@@ -1,5 +1,5 @@
 /* =====================================================================
-   LADDER//LAB — PLC ladder-logic trainer prototype
+   Ladder Lab — PLC ladder-logic trainer prototype
    Plain JS, no dependencies, no build step. Open index.html directly.
 
    Scenarios:  seal = Start/Stop with seal-in        horn = Conveyor start warning horn (TON)
@@ -859,15 +859,17 @@ function renderRung(r, i, prog, ctx) {
 
 /* ---- power highlighting (attribute updates only; no re-render) ---- */
 const v01 = (x) => (x ? '1' : '0');
+/* Idempotent writers: this runs every 50 ms, and rewriting an unchanged value is still a DOM mutation (see widgets.js setData). */
+function sd(el, k, v) { if (el.dataset[k] !== v) el.dataset[k] = v; }
 function applyPower(ctx, P) {
   const R = ctx.refs; if (!R) return;
   for (const id in R.nodes) {
     const ref = R.nodes[id], p = P && P.nodes[id];
-    if (ref.rl) { ref.rl.dataset.p = v01(p && p.in); ref.rr.dataset.p = v01(p && p.out); continue; }
-    ref.el.dataset.in = v01(p && p.in); ref.el.dataset.out = v01(p && p.out); ref.el.dataset.closed = v01(p && p.closed);
+    if (ref.rl) { sd(ref.rl, 'p', v01(p && p.in)); sd(ref.rr, 'p', v01(p && p.out)); continue; }
+    sd(ref.el, 'in', v01(p && p.in)); sd(ref.el, 'out', v01(p && p.out)); sd(ref.el, 'closed', v01(p && p.closed));
     if (ref.accEl) {
-      ref.el.dataset.dn = v01(p && p.dn); ref.el.dataset.tt = v01(p && p.tt);
-      ref.accEl.textContent = 'ACC ' + fmtS(p ? p.acc || 0 : 0) + 's';
+      sd(ref.el, 'dn', v01(p && p.dn)); sd(ref.el, 'tt', v01(p && p.tt));
+      { const t = 'ACC ' + fmtS(p ? p.acc || 0 : 0) + 's'; if (ref.accEl.textContent !== t) ref.accEl.textContent = t; }
     }
   }
   for (const sid in R.series) {
@@ -875,15 +877,15 @@ function applyPower(ctx, P) {
     sr.slots.forEach((sl, k) => {
       let pw = 0;
       if (p) pw = k === 0 ? p.in : (P.nodes[sr.nodes[k - 1].id] || {}).out;
-      sl.dataset.p = v01(pw);
+      sd(sl, 'p', v01(pw));
     });
-    sr.fill.dataset.p = v01(p && p.out);
+    sd(sr.fill, 'p', v01(p && p.out));
   }
   for (const rid in R.rungs) {
     const ref = R.rungs[rid], p = P && P.rungs[rid];
-    ref.rl.dataset.p = v01(P);
-    ref.orail.dataset.p = v01(p && p.out);
-    if (ref.slotOut) ref.slotOut.dataset.p = v01(p && p.out);
+    sd(ref.rl, 'p', v01(P));
+    sd(ref.orail, 'p', v01(p && p.out));
+    if (ref.slotOut) sd(ref.slotOut, 'p', v01(p && p.out));
   }
 }
 function renderEditor() {
@@ -930,7 +932,7 @@ function plantDevice(o) {
   return h('div', { class: 'pdev lamp c-' + (o.color || 'green'), 'data-out': o.tag }, h('div', { class: 'plamp' }), h('b', {}, o.label || o.tag), h('span', { class: 'pst' }, 'OFF'));
 }
 function plantInput(i) {
-  const cls = i.device === 'switch' ? 'pin sw' : 'pin pbtn c-' + (i.color || (i.wiring === 'NC' ? 'red' : 'green'));
+  const cls = i.device === 'switch' ? 'pin sw' : 'pin pbtn c-' + (i.color || (/STOP/i.test(i.tag + ' ' + (i.label || '')) ? 'red' : 'green'));
   return h('div', { class: cls, 'data-in': i.tag }, h('div', { class: 'pcap' }), h('b', {}, i.label || i.tag), h('span', { class: 'pst' }, i.device === 'switch' ? 'OFF' : 'not pressed'));
 }
 function renderDynIO() {
@@ -945,7 +947,7 @@ function renderDynIO() {
       cb.addEventListener('change', () => { if (replaying) return; live.phys[i.tag] = cb.checked; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); });
       ctl = h('label', { class: 'switch dyn' }, cb, h('span', { class: 'track' }, h('span', { class: 'knob' })), h('em', {}, 'OFF'));
     } else {
-      ctl = h('button', { type: 'button', class: 'pb ' + ((i.color || (i.wiring === 'NC' ? 'red' : 'green')) === 'red' ? 'stop' : 'start'), 'data-tag': i.tag, 'aria-label': i.label + ' pushbutton, hold to press' }, i.label, h('small', {}, 'hold'));
+      ctl = h('button', { type: 'button', class: 'pb ' + ((i.color || (/STOP/i.test(i.tag + ' ' + (i.label || '')) ? 'red' : 'green')) === 'red' ? 'stop' : 'start'), 'data-tag': i.tag, 'aria-label': i.label + ' pushbutton, hold to press' }, i.label, h('small', {}, 'hold'));
       holdButton(ctl, i.tag);
     }
     box.append(h('div', { class: 'io-row dyn' }, h('div', { class: 'io-label' }, h('code', {}, i.tag), h('span', {}, i.desc || ((i.device === 'switch' ? 'switch' : 'pushbutton') + ' · ' + (i.wiring || 'NO')))),
@@ -1165,7 +1167,7 @@ function setScenario(id, opts) {
 /* ---- wiring ---- */
 function holdButton(btn, key) {
   const set = (v) => { if (replaying) return; live.phys[key] = v; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); };
-  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} set(true); });
+  btn.addEventListener('pointerdown', (e) => { try { btn.setPointerCapture(e.pointerId); } catch (_) {} set(true); });   // no preventDefault: .pb is touch-action:none
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => btn.addEventListener(ev, () => set(false)));
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
