@@ -1,0 +1,24 @@
+{
+  "name": "ladder-lab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Ladder Lab: learn PLC ladder logic one small lesson at a time (React 19 + Vite 7).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test:content": "node tests/content.test.mjs",
+    "test:e2e": "node tests/verify.cjs",
+    "test": "npm run test:content && npm run build && npm run test:e2e",
+    "test:live": "APP_URL=https://snydergj.github.io/ladder-logic-trainer/ node tests/verify.cjs"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.1.0"
+  }
+}
