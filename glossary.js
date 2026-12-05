@@ -1,4 +1,4 @@
-/* LADDER//LAB — GLOSSARY DATA (one file; every lesson appends to it).
+/* Ladder Lab — GLOSSARY DATA (one file; every lesson appends to it).
    Each entry:
      id       unique, lowercase, a-z 0-9 and '-'   (used in [[links]] and #glossary/<id>)
      term     what the learner sees, e.g. 'XIC'
@@ -171,6 +171,23 @@ window.LADDER_GLOSSARY = [
     def: 'A signal that can be any value in a range, like a tank level from 0 to 100 %, often sent as 4–20 mA or 0–10 V.' },
   { id: 'hysteresis', term: 'Hysteresis', aka: ['deadband'], cat: 'concept', lessons: [], planned: 17,
     def: 'Using two different switch points (e.g. pump ON at 20 %, OFF at 80 %) so an output does not flicker on and off around one value.' },
+  /* ---------- protecting I/O (Lesson 1 field note; full detail in Automation Lab) ---------- */
+  { id: 'inductive-load', term: 'Inductive load', aka: ['inductive loads', 'coil load', 'relay coil', 'solenoid', 'contactor coil'], cat: 'device', lessons: [1],
+    def: 'Anything built from a coil of wire: a relay coil, a solenoid, a contactor coil, a motor. When you switch one off, its collapsing magnetic field pushes a brief voltage spike back into the circuit.',
+    more: 'That spike can be many times the supply voltage. It is why coils on outputs usually get a flyback diode, an RC snubber or a MOV. Covered in Automation Lab.' },
+  { id: 'flyback-diode', term: 'Flyback diode', aka: ['freewheel diode', 'flywheel diode', 'suppression diode', 'flyback'], cat: 'device', lessons: [1],
+    def: 'A diode wired across a DC coil, pointing the “wrong” way for normal current, so the spike when the coil switches off has a safe path to die out.',
+    more: 'Polarity matters: the stripe (cathode) goes to the + side of the coil. Wired backwards it shorts the supply. DC coils only.' },
+  { id: 'snubber', term: 'RC snubber', aka: ['snubber', 'snubbers', 'RC network'], cat: 'device', lessons: [1],
+    def: 'A small resistor and capacitor in series, wired across a coil or a contact, that soaks up the voltage spike when it switches. Common on AC coils and relay contacts.' },
+  { id: 'mov', term: 'MOV', expand: 'Metal Oxide Varistor', aka: ['varistor', 'surge suppressor'], cat: 'device', lessons: [1],
+    def: 'A part that acts like an open circuit until the voltage goes above its rating, then conducts and clamps the spike. Used across AC coils and power lines.',
+    more: 'A MOV wears out after many large surges, so it is a part that can need replacing.' },
+  { id: 'decoupling-capacitor', term: 'Decoupling capacitor', aka: ['decoupling', 'bypass capacitor', 'bypass cap', 'decoupling cap'], cat: 'device', lessons: [1],
+    def: 'A small capacitor placed close to a power pin or supply input. It supplies a tiny burst of current when a load switches, which keeps the voltage steady.' },
+  { id: 'contact-bounce', term: 'Contact bounce', aka: ['bounce', 'debounce', 'switch bounce', 'chatter'], cat: 'concept', lessons: [1],
+    def: 'When a mechanical contact closes it can flicker on and off for a few milliseconds before it settles. A small capacitor or the input filter time (“debounce”) makes the PLC ignore the flicker.' },
+
   { id: 'simulator', term: 'Simulator', aka: ['sim'], cat: 'concept', lessons: [1],
     def: 'This trainer’s pretend PLC and machine. Same ideas as a real PLC, but nothing can get hurt.' }
 ];
