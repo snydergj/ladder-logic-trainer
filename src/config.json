@@ -1,0 +1,19 @@
+{
+  "_comment": "The one feature-flag file (architecture.md section 2.4 rule 8). No secrets here: this file ships to every browser.",
+  "feedback": {
+    "_comment": "Style guide v1.1 section 10: the Report-an-issue button is built but hidden until the shared Cloudflare Worker endpoint exists. Flip enabled to true and set endpoint when it ships. Never put a GitHub token here.",
+    "enabled": false,
+    "endpoint": "",
+    "course": "ladder"
+  },
+  "llm": {
+    "_comment": "Optional LLM tutor. Keep enabled false until your own backend exists. apiKey is a placeholder only and must stay empty in public builds.",
+    "enabled": false,
+    "endpoint": "",
+    "apiKey": "",
+    "model": "",
+    "timeoutMs": 15000
+  },
+  "sync": { "enabled": false },
+  "storeBuild": false
+}
