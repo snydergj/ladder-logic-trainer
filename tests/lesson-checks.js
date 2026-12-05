@@ -46,7 +46,7 @@ module.exports = async function checkLesson(ctx, n) {
   ok(info.badLinks.length === 0, tag + 'all [[glossary]] links resolve' + (info.badLinks.length ? ': ' + info.badLinks.join(', ') : ''));
   ok(info.termsMissing.length === 0 && info.termsNotTagged.length === 0, tag + 'every lesson term is in glossary.js and lists this lesson' + (info.termsMissing.concat(info.termsNotTagged).length ? ': ' + info.termsMissing.concat(info.termsNotTagged).join(', ') : ''));
   ok(info.objectives >= 3, tag + 'has learning objectives');
-  ok(info.quizN >= 5 && info.quizN <= 8, tag + 'quiz has 5–8 questions (' + info.quizN + ')');
+  ok(info.quizN === 8, tag + 'quiz has exactly 8 questions (' + info.quizN + ')');
   if (info.scnId) {
     ok(info.scnRegistered, tag + 'build scenario "' + info.scnId + '" is registered');
     ok(info.sol === true, tag + 'build solution passes all required checks');
@@ -64,8 +64,8 @@ module.exports = async function checkLesson(ctx, n) {
   }
   ok(renderOK, tag + 'every slide renders with the right counter and its widget');
   ok(missingUI === 0, tag + 'no unresolved glossary links on screen');
-  // quiz threshold: need = ceil(80%) right
-  const need = Math.ceil(info.quizN * 0.8 - 1e-9);
+  // quiz threshold (style guide v1.1): 8 questions, 7 right to pass
+  const need = 7;
   await page.evaluate((n) => { const p = JSON.parse(localStorage.getItem('ladderlab.lessons.v1') || '{"lessons":{}}'); delete p.lessons[n]; localStorage.setItem('ladderlab.lessons.v1', JSON.stringify(p)); }, n);
   await page.goto(url + '#lesson/' + n + '/quiz'); await page.reload();
   await page.waitForSelector('#lessonQuiz .qcard');
@@ -78,10 +78,10 @@ module.exports = async function checkLesson(ctx, n) {
     }
   };
   await runQuiz(need - 1);
-  ok(await page.locator('#qResult.fail').count() === 1, tag + 'quiz: ' + (need - 1) + '/' + info.quizN + ' fails (below 80%)');
+  ok(await page.locator('#qResult.fail').count() === 1, tag + 'quiz: ' + (need - 1) + '/' + info.quizN + ' fails (below the 7-of-8 pass mark)');
   await page.click('#qRetry'); await page.waitForSelector('#lessonQuiz .qcard');
   await runQuiz(need);
-  ok(await page.locator('#qResult.pass').count() === 1, tag + 'quiz: ' + need + '/' + info.quizN + ' passes (80% rule)');
+  ok(await page.locator('#qResult.pass').count() === 1, tag + 'quiz: ' + need + '/' + info.quizN + ' passes (7 of 8)');
   const p = await page.evaluate((n) => window.LadderLessons.progress().lessons[n], n);
   ok(p && p.quiz.passed && p.quiz.attempts === 2, tag + 'quiz result saved to progress');
 };

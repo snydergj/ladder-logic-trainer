@@ -471,7 +471,7 @@ const runQuiz = async (pg, rights, shotAt) => {
   const man = await lpg.evaluate(() => window.LadderLessons.manifest().map((m) => ({ n: m.n, status: m.status, date: m.date, build: m.build })));
   const readyNs = man.filter((m) => m.status === 'ready').map((m) => m.n);
   ok(await lpg.evaluate(() => document.body.dataset.view) === 'home', 'app opens on the lesson list (home view)');
-  ok(man.length === 20 && man.every((m, i) => m.n === i + 1) && man[0].date === '2026-12-03' && man[19].date === '2026-12-22', 'manifest lists 20 lessons, dated 2026-12-03 … 2026-12-22');
+  ok(man.length === 20 && man.every((m, i) => m.n === i + 1) && man[0].date === '2026-12-03' && man[19].date === '2026-12-24' && man[1].date === '2026-12-06', 'manifest lists 20 lessons, dated 2026-12-03, 2026-12-06 … 2026-12-24');
   ok(man.find((m) => m.n === 5).build === 'seal' && man.find((m) => m.n === 12).build === 'horn', 'existing scenarios mapped: seal-in → Lesson 5, warning horn → Lesson 12');
   ok(JSON.stringify(await lpg.evaluate(() => window.LadderLessons.lessons())) === JSON.stringify(readyNs), 'every "ready" manifest lesson loaded from its file: ' + readyNs.join(', '));
   ok(await lpg.locator('#lessonList > li').count() === 20, 'home shows all 20 lessons');
@@ -626,6 +626,12 @@ const runQuiz = async (pg, rights, shotAt) => {
   await quiet(mv); await mv.waitForTimeout(150);
   await mv.screenshot({ path: path.join(shots, '31-lesson1-stop-wiring-vertical-540x960.png') });
   await mv.close();
+
+  console.log('\n--- Touch / iPad regression ---');
+  await require('./touch.test.js')({ browser, ok, url, errors, shots, path, quiet });
+
+  console.log('\n--- Style guide v1.1 rules ---');
+  await require('./styleguide.test.js')({ browser, ok, url, errors, shots, path, quiet, root });
 
   ok(errors.length === 0, 'no console errors during whole run' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();

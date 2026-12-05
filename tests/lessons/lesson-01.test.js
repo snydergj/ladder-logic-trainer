@@ -3,7 +3,7 @@
 module.exports = async function (ctx) {
   const { page, ok, url, shots, path, quiet } = ctx;
   const go = async (k) => { await page.goto(url + '#lesson/1/s/' + k); await page.waitForSelector('#deck[data-slide="' + k + '"]'); };
-  const hold = async (sel, ms) => { const b = await page.locator(sel).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(ms || 250); };
+  const hold = async (sel, ms) => { await page.locator(sel).scrollIntoViewIfNeeded(); const b = await page.locator(sel).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(ms || 250); };
   const up = async () => { await page.mouse.up(); await page.waitForTimeout(200); };
   const attr = (sel, a) => page.getAttribute(sel, a);
 
@@ -94,6 +94,31 @@ module.exports = async function (ctx) {
   await up();
   await page.click('#lessonBody .wrungs .cell.flippable'); await page.waitForTimeout(100);
   ok((await page.textContent('.wrungs .cell.contact .instr')) === 'XIC', 'L1 s12: tap again → back to XIC');
+
+  // slide 12 (continued): the normally closed guard switch on rung 2
+  await go(12);
+  ok(await page.locator('#lessonBody .wrungs .rung').count() === 2 || await page.locator('#lessonBody .wrungs .cell.coil').count() === 2, 'L1 s12: the example now has two rungs (NO START button + NC guard switch)');
+  ok((await attr('.wsw[data-tag="GUARD_SW"]', 'data-tag')) === 'GUARD_SW' && /NC/.test(await page.textContent('.wctl:has(.wsw[data-tag="GUARD_SW"]) .wcap')), 'L1 s12: the guard switch is labelled as an NC switch');
+  ok((await attr('.wout[data-tag="READY_LAMP"]', 'data-v')) === '1' && (await attr('.wbit[data-bit="GUARD_SW"]', 'data-v')) === '1' && (await attr('.wout[data-tag="LAMP"]', 'data-v')) === '0', 'L1 s12: NC switch at rest → bit 1 → XIC passes → ready lamp ON (START lamp off)');
+  ok(/CLOSED/.test(await page.textContent('.wsw[data-tag="GUARD_SW"]')), 'L1 s12: the switch reads CLOSED at rest');
+  await page.click('.wsw[data-tag="GUARD_SW"]'); await page.waitForTimeout(150);
+  ok((await attr('.wbit[data-bit="GUARD_SW"]', 'data-v')) === '0' && (await attr('.wout[data-tag="READY_LAMP"]', 'data-v')) === '0' && /OPEN/.test(await page.textContent('.wsw[data-tag="GUARD_SW"]')), 'L1 s12: open the guard → NC contacts open → bit 0 → ready lamp OFF');
+  await page.click('#lessonBody .wrungs .cell.flippable >> nth=1'); await page.waitForTimeout(150);
+  ok((await page.locator('.wrungs .cell.contact .instr').nth(1).textContent()) === 'XIO' && (await attr('.wout[data-tag="READY_LAMP"]', 'data-v')) === '1', 'L1 s12: flip rung 2 to XIO → with the guard open the ready lamp is ON (opposite of XIC)');
+  await page.click('.wsw[data-tag="GUARD_SW"]'); await page.waitForTimeout(150);
+  ok((await attr('.wout[data-tag="READY_LAMP"]', 'data-v')) === '0', 'L1 s12: XIO + guard closed → ready lamp OFF');
+  await page.click('#lessonBody .wrungs .cell.flippable >> nth=1'); await page.waitForTimeout(100);
+  await quiet(page); await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(shots, '34-lesson1-slide12-nc-guard-switch.png') });
+
+  // slide 4 (Outputs): the Field note callout
+  await go(4);
+  ok(await page.locator('#lessonBody .fieldnote').count() === 1, 'L1 s4: Field note callout is on the Outputs slide');
+  await quiet(page); await page.evaluate(() => { const n = document.querySelector('.stepbar'); const d = document.querySelector('.deck-nav'); [n, d].forEach((e) => e && (e.style.visibility = 'hidden')); });   // sticky bars would cover the element in the capture
+  await page.waitForTimeout(150);
+  await page.locator('#lessonBody .slide').screenshot({ path: path.join(shots, '35-lesson1-field-note-protecting-io.png') });
+  await page.evaluate(() => { [document.querySelector('.stepbar'), document.querySelector('.deck-nav')].forEach((e) => e && (e.style.visibility = '')); });
+  await go(4);
 
   // slide 13: STOP wiring comparison (NC+XIC vs NO+XIO, cut the wire, mismatch)
   await go(13);
