@@ -1,4 +1,4 @@
-/* LADDER//LAB — lesson engine: router, home (lesson list), slide-deck player, lesson quiz + build glue, progress.
+/* Ladder Lab — lesson engine: router, home (lesson list), slide-deck player, lesson quiz + build glue, progress.
    Lessons are data files in lessons/ registered through lessons/manifest.js (see curriculum/LESSON_FORMAT.md).
    Routes (location.hash):
      #home (or empty)          lesson list
@@ -23,7 +23,7 @@ const LK = (x) => (G ? G.linkify(x) : x);
 const MANIFEST = () => window.LADDER_LESSON_MANIFEST || [];
 const LESSONS = {};          // n -> lesson data (registered by lesson files)
 const KEY = 'ladderlab.lessons.v1';
-const PASS = 0.8;
+const PASS = 7 / 8;   // 8 questions, 7 to pass
 
 /* ---------------- progress ---------------- */
 let mem = null;
@@ -107,7 +107,7 @@ function setView(v) {
   if (v !== 'lesson') { stopWidget(); const lb = $('#lessonBody'); if (lb) lb.replaceChildren(); }   // no stale slide/quiz DOM (ids) behind other views
   if (v !== 'sim') delete document.body.dataset.lesson;
   const sub = $('#subTitle');
-  if (sub) sub.textContent = v === 'home' ? 'PLC ladder-logic trainer · beginner course' : v === 'glossary' ? 'Glossary' : v === 'lesson' && cur ? 'Lesson ' + cur.n + ' · ' + cur.L.title : (C.SCENARIOS[C.getScenario()] || {}).title || '';
+  if (sub) sub.textContent = v === 'home' ? 'Learn PLC ladder logic · beginner course' : v === 'glossary' ? 'Glossary' : v === 'lesson' && cur ? 'Lesson ' + cur.n + ' · ' + cur.L.title : (C.SCENARIOS[C.getScenario()] || {}).title || '';
 }
 
 /* ---- home ---- */
@@ -119,7 +119,7 @@ function renderHome() {
   const done = ready.filter((m) => lp(m.n).complete).length;
   const nextUp = ready.find((m) => !lp(m.n).complete && unlocked(m.n));
   root.append(h('section', { class: 'home-hero' },
-    h('div', {}, h('p', { class: 'kicker' }, 'PLC ladder logic · beginner course'),
+    h('div', {}, h('p', { class: 'kicker' }, 'Ladder Lab · beginner PLC course'),
       h('h2', {}, 'Learn ladder logic one small lesson at a time'),
       h('p', { class: 'muted' }, 'Each lesson is a short interactive slide deck — press the buttons and watch what happens — then a quick quiz, then you build it yourself in the simulator. Tap any underlined word for a plain-English definition.'),
       h('div', { class: 'home-cta' },
@@ -176,7 +176,7 @@ function lessonHeader(L, step) {
     const locked = k === 'build' && !p.quiz.passed;
     const doneK = k === 'slides' ? p.slidesDone : k === 'quiz' ? p.quiz.passed : p.build.passed;
     return h('li', {}, h('button', { type: 'button', 'data-step': k, class: (k === step ? 'active ' : '') + (doneK && k !== step ? 'done ' : '') + (locked ? 'locked' : ''), 'aria-current': k === step ? 'step' : 'false', 'aria-disabled': locked ? 'true' : 'false',
-      title: locked ? 'Pass the quiz (80%) to unlock the build exercise' : '', onclick: () => go(L.n, k) }, h('i', {}, doneK && k !== step ? '✓' : num), h('span', {}, label)));
+      title: locked ? 'Pass the quiz (7 of 8) to unlock the build exercise' : '', onclick: () => go(L.n, k) }, h('i', {}, doneK && k !== step ? '✓' : num), h('span', {}, label)));
   };
   const steps = [stepBtn('slides', 'Slides', '1'), h('li', { class: 'sep', 'aria-hidden': 'true' }, '›'), stepBtn('quiz', 'Quiz', '2')];
   if (L.build) steps.push(h('li', { class: 'sep', 'aria-hidden': 'true' }, '›'), stepBtn('build', 'Build', '3'));
@@ -186,12 +186,18 @@ function lessonHeader(L, step) {
     h('ol', { class: 'stepper lstepper', id: 'lessonStepper', 'aria-label': 'Lesson progress' }, steps));
 }
 function go(n, step) {
-  if (step === 'build' && !lp(n).quiz.passed) { C.toast('🔒 Pass the quiz (80%) to unlock the build exercise.'); return; }
+  if (step === 'build' && !lp(n).quiz.passed) { C.toast('🔒 Pass the quiz (7 of 8) to unlock the build exercise.'); return; }
   location.hash = '#lesson/' + n + (step === 'slides' ? '' : '/' + step);
 }
 function cardList(title, items, cls) {
   if (!items || !items.length) return null;
   return h('div', { class: 'scard ' + cls }, h('h4', {}, title), h('ul', {}, items.map((t) => h('li', { html: LK(t) }))));
+}
+/* "Field note" callout: a short real-world aside. spec = { title, html, link?: { href, text } }. Data-driven, no state. */
+function fieldNoteBox(f, slideId) {
+  return h('aside', { class: 'fieldnote', 'data-fieldnote': slideId || '', role: 'note', 'aria-label': f.title },
+    h('h4', {}, '🛠 ', f.title), h('div', { class: 'fn-body', html: LK(f.html) }),
+    f.link ? h('p', { class: 'fn-more' }, 'More: ', h('a', { href: f.link.href, target: '_blank', rel: 'noopener' }, f.link.text)) : (f.more ? h('p', { class: 'fn-more', html: LK(f.more) }) : null));
 }
 function renderSlide(L, i) {
   stopWidget();
@@ -218,6 +224,7 @@ function renderSlide(L, i) {
       cardList('✓ Do', S.dos, 'dos'), cardList('✗ Don’t', S.donts, 'donts'),
       S.keyPoints ? cardList('🧠 Remember', S.keyPoints, 'keys') : null),
     S.terms && S.terms.length ? h('div', { class: 'sterms' }, h('span', { class: 'muted small' }, 'Words on this slide: '), S.terms.map((id) => { const g = G.get(id); return g ? h('button', { type: 'button', class: 'gl tchip', 'data-term': g.id }, g.term) : h('span', { class: 'gl gl-missing' }, id); })) : null,
+    S.fieldNote ? fieldNoteBox(S.fieldNote, S.id) : null,
     S.note ? h('p', { class: 'snote muted small', html: LK(S.note) }) : null);
   let wbox = null;
   if (S.widget) {
@@ -342,7 +349,7 @@ function route() {
     const step = parts[2] === 'quiz' ? 'quiz' : parts[2] === 'build' ? 'build' : 'slides';
     if (step === 'build') {
       if (!L.build) { location.replace('#lesson/' + n); return; }
-      if (!lp(n).quiz.passed) { C.toast('🔒 Pass the quiz (80%) to unlock the build exercise.'); location.replace('#lesson/' + n + '/quiz'); return; }
+      if (!lp(n).quiz.passed) { C.toast('🔒 Pass the quiz (7 of 8) to unlock the build exercise.'); location.replace('#lesson/' + n + '/quiz'); return; }
       cur = { n, L, i: lp(n).slide || 0, widget: null, step }; openBuild(L); return;
     }
     C.lessonCtx = null;

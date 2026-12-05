@@ -1,4 +1,4 @@
-/* LADDER//LAB — interactive slide widgets. Every widget runs on the REAL scan engine from app.js
+/* Ladder Lab — interactive slide widgets. Every widget runs on the REAL scan engine from app.js
    (LadderCore.scanProgram / renderRungs / applyPower), so slides behave exactly like the simulator.
    Exposes window.LadderWidgets = { create(spec) -> {el, start(), stop()}, buildProgram(rungs), types }.
    Widget types (full reference: curriculum/LESSON_FORMAT.md):
@@ -7,6 +7,7 @@
              or flip an output bit and watch the lamp/motor
      io      the big picture: field device -> input card -> CPU (your rung) -> output card -> lamp/motor
      scan    the scan cycle in slow motion: READ inputs -> SOLVE logic -> WRITE outputs
+     calc    an embedded shared calculator card (calculators.js), e.g. { type: 'calc', calc: 'timer-preset' }
      stopcmp side-by-side STOP wiring: NC+XIC (fail-safe) vs NO+XIO (dangerous if the wire breaks), plus a mismatch (NC+XIO)
    Specs are plain data, so lessons stay data-driven. */
 (function () {
@@ -21,6 +22,14 @@ const h = (t, props, ...kids) => {
 };
 const LK = (x) => (window.LadderGlossary ? window.LadderGlossary.linkify(x) : x);
 const SCAN = 50;
+/* Idempotent DOM writers. Widgets re-render every 50 ms; writing the same value again still counts as a DOM change, and on
+   iPad / iOS Safari a change under the finger between touchstart and touchend can swallow the tap. Only write when the value changed. */
+const setText = (el, t) => { t = String(t); if (el.textContent !== t) el.textContent = t; };
+const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
+const setData = (el, k, v) => { v = String(v); if (el.dataset[k] !== v) el.dataset[k] = v; };
+const setAttr = (el, k, v) => { v = String(v); if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+/* PB colour: red is reserved for stop / fault (style guide). A button is red only when it is a STOP-type button. */
+const isStopTag = (tag, label) => /STOP/i.test((tag || '') + ' ' + (label || ''));
 
 /* ---------- compact rung spec -> engine program ----------
    rung = { logic: [token | {or: [[token…], [token…]]}], outputs: [token] }
@@ -46,7 +55,9 @@ function coilTags(prog) { const t = []; prog.rungs.forEach((r) => r.outputs.forE
 
 /* ---------- shared bits of UI ---------- */
 function holdable(btn, set) {
-  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} set(true); });
+  // No preventDefault / stopPropagation here: .pb has touch-action:none (no scroll or zoom gesture to cancel), and swallowing the
+  // pointerdown is what made taps on neighbouring controls unreliable on iPad. Capture keeps the release with this button.
+  btn.addEventListener('pointerdown', (e) => { try { btn.setPointerCapture(e.pointerId); } catch (_) {} set(true); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => btn.addEventListener(ev, () => set(false)));
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
   btn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); set(true); } });
@@ -54,13 +65,14 @@ function holdable(btn, set) {
 }
 /* input control: momentary pushbutton (hold) or maintained switch (toggle) */
 function inputControl(inp, onChange) {
-  const color = inp.color || (inp.wiring === 'NC' ? 'red' : 'green');
+  const color = inp.color || (isStopTag(inp.tag, inp.label) ? 'red' : 'green');
   if (inp.device === 'switch') {
     const cb = h('input', { type: 'checkbox', 'aria-label': (inp.label || inp.tag) + ' switch' });
-    const em = h('em', {}, 'OFF');
-    cb.addEventListener('change', () => { em.textContent = cb.checked ? 'ON' : 'OFF'; onChange(cb.checked); });
+    const wOn = inp.onText || 'ON', wOff = inp.offText || 'OFF';
+    const em = h('em', {}, wOff);
+    cb.addEventListener('change', () => { em.textContent = cb.checked ? wOn : wOff; onChange(cb.checked); });
     const el = h('label', { class: 'switch wsw', 'data-tag': inp.tag }, cb, h('span', { class: 'track' }, h('span', { class: 'knob' })), em);
-    el.set = (v) => { cb.checked = v; em.textContent = v ? 'ON' : 'OFF'; };
+    el.set = (v) => { cb.checked = v; em.textContent = v ? wOn : wOff; };
     return el;
   }
   const btn = h('button', { type: 'button', class: 'pb wpb ' + (color === 'red' ? 'stop' : 'start'), 'data-tag': inp.tag, 'aria-label': (inp.label || inp.tag) + ' pushbutton, hold to press' }, inp.label || inp.tag, h('small', {}, 'hold'));
@@ -74,13 +86,15 @@ function outputVisual(o) {
     show === 'motor' ? h('div', { class: 'wmotor' }, h('i'), h('i'), h('i')) : show === 'horn' ? h('div', { class: 'whorn' }, '📢') : h('div', { class: 'wlamp' }),
     h('b', {}, o.label || o.tag), h('span', { class: 'wst' }, 'OFF'));
   const word = show === 'motor' ? ['RUNNING', 'STOPPED'] : show === 'horn' ? ['SOUNDING', 'OFF'] : ['ON', 'OFF'];
-  el.set = (v) => { el.classList.toggle('on', !!v); el.dataset.v = v ? '1' : '0'; el.querySelector('.wst').textContent = v ? word[0] : word[1]; };
+  const wst = el.querySelector('.wst');
+  el.set = (v) => { el.classList.toggle('on', !!v); setData(el, 'v', v ? '1' : '0'); setText(wst, v ? word[0] : word[1]); };
   el.set(false);
   return el;
 }
 function bitChip(tag) {
   const el = h('span', { class: 'wbit', 'data-bit': tag }, h('code', {}, tag), ' = ', h('b', {}, '0'));
-  el.set = (v) => { el.dataset.v = v ? '1' : '0'; el.querySelector('b').textContent = v ? '1' : '0'; };
+  const bv = el.querySelector('b');
+  el.set = (v) => { setData(el, 'v', v ? '1' : '0'); setText(bv, v ? '1' : '0'); };
   return el;
 }
 function challengeBox(ch) {
@@ -152,7 +166,7 @@ function ladderWidget(spec) {
     if (st.running) P = core.scanProgram(prog, bits, SCAN);
     else { P = null; coilTags(prog).forEach((t) => { bits[t] = false; }); }
     core.applyPower(ctx, P);
-    el.dataset.running = st.running ? '1' : '0';
+    setData(el, 'running', st.running ? '1' : '0');
     outs.forEach((o) => o.set(bits[o.dataset.tag]));
     chips.forEach((c) => c.set(bits[c.dataset.bit]));
     if (chal) chal.check(bits, st);
@@ -172,7 +186,7 @@ function contactSVG(nc) {
   const bridge = s('g', { class: 'bridge' });
   bridge.append(s('line', { x1: 52, y1: 0, x2: 148, y2: 0, class: 'bar' }), s('line', { x1: 100, y1: 0, x2: 100, y2: -40, class: 'stem' }), s('line', { x1: 86, y1: -40, x2: 114, y2: -40, class: 'stem' }));
   svg.append(bridge);
-  svg.setBridge = (closed) => { bridge.setAttribute('transform', 'translate(0,' + (closed ? 55 : 40) + ')'); svg.classList.toggle('closed', closed); };
+  svg.setBridge = (closed) => { setAttr(bridge, 'transform', 'translate(0,' + (closed ? 55 : 40) + ')'); svg.classList.toggle('closed', closed); };
   return svg;
 }
 function deviceWidget(spec) {
@@ -207,8 +221,8 @@ function deviceWidget(spec) {
     function tick() {
       const closed = nc ? !act : act;
       svg.setBridge(closed);
-      led.classList.toggle('on', closed); chip.set(closed); card.dataset.v = closed ? '1' : '0';
-      state.innerHTML = '<b>' + (act ? (d.kind === 'switch' ? 'Switched ON' : 'Pressed') : (d.kind === 'switch' ? 'Switched OFF' : 'Not pressed (at rest)')) + '</b> → contacts <b class="' + (closed ? 'g' : 'r') + '">' + (closed ? 'CLOSED' : 'OPEN') + '</b> → ' + (closed ? 'current flows → bit = 1' : 'no current → bit = 0');
+      led.classList.toggle('on', closed); chip.set(closed); setData(card, 'v', closed ? '1' : '0');
+      setHTML(state, '<b>' + (act ? (d.kind === 'switch' ? 'Switched ON' : 'Pressed') : (d.kind === 'switch' ? 'Switched OFF' : 'Not pressed (at rest)')) + '</b> → contacts <b class="' + (closed ? 'g' : 'r') + '">' + (closed ? 'CLOSED' : 'OPEN') + '</b> → ' + (closed ? 'current flows → bit = 1' : 'no current → bit = 0'));
     }
     tick();
     cards.push({ card, tick }); row.append(card);
@@ -249,7 +263,7 @@ function ioWidget(spec) {
     core.applyPower(ctx, P);
     inLed.classList.toggle('on', !!bits[inp.tag]); outLed.classList.toggle('on', !!bits[out.tag]);
     w1.classList.toggle('on', !!bits[inp.tag]); w2.classList.toggle('on', !!bits[out.tag]);
-    vis.set(bits[out.tag]); el.dataset.out = bits[out.tag] ? '1' : '0';
+    vis.set(bits[out.tag]); setData(el, 'out', bits[out.tag] ? '1' : '0');
   }
   const lp = loop(tick);
   return { el, start: lp.start, stop: lp.stop, tick };
@@ -327,9 +341,12 @@ function stopcmpWidget(spec) {
   const MISMATCH = { kind: 'mismatch', wiring: 'NC', instr: 'XIO', title: 'Mismatch', sub: 'NC wiring + XIO in the rung', badge: "can't start", badgeCls: 'bad' };
   const st = { leftBroken: false, rightBroken: false, mismatch: false };
   const sides = [];
+  // Event-driven: the circuits hold no timers, so they only need to re-evaluate when something changes (press, release, cut,
+  // repair, show/hide mismatch). No 50 ms interval runs here, so nothing under a finger is rewritten while you tap.
+  let onChange = () => {};
 
   function makeSide(def) {
-    const tag = 'STOP', out = 'MOTOR';
+    const tag = 'STOP_PB', out = 'MOTOR';
     const prog = buildProgram([{ logic: [def.instr + ':' + tag], outputs: ['OTE:' + out] }]);
     const bits = core.newBits();
     Object.keys(bits).forEach((k) => { if (!/\./.test(k)) bits[k] = false; });
@@ -345,7 +362,7 @@ function stopcmpWidget(spec) {
     const status = h('div', { class: 'wside-st' });
     const cutBtn = h('button', { type: 'button', class: 'btn sm wcut', 'data-act': 'cut', 'aria-pressed': 'false' }, '✂ Cut the wire');
     let pressed = false, broken = false, P = null;
-    const ctl = inputControl({ tag, label: 'STOP', device: 'pb', wiring: def.wiring, color: 'red' }, (v) => { pressed = v; tick(); });
+    const ctl = inputControl({ tag, label: 'STOP', device: 'pb', wiring: def.wiring, color: 'red' }, (v) => { pressed = v; tick(); onChange(); });
     const el = h('div', { class: 'wside', 'data-kind': def.kind, 'data-wiring': def.wiring, 'data-instr': def.instr, 'data-broken': '0', 'data-pressed': '0', 'data-bit': '0', 'data-out': '0' },
       h('div', { class: 'wside-h' },
         h('div', {}, h('b', {}, def.title), h('span', { class: 'wside-sub' }, def.sub)),
@@ -362,7 +379,7 @@ function stopcmpWidget(spec) {
       h('div', { class: 'wladder' }, ladderBox),
       h('div', { class: 'wouts' }, vis),
       status, cutBtn);
-    cutBtn.addEventListener('click', () => { broken = !broken; tick(); });
+    cutBtn.addEventListener('click', () => { broken = !broken; tick(); onChange(); });
     function tick() {
       const bit = broken ? false : (def.wiring === 'NC' ? !pressed : !!pressed);
       bits[tag] = bit;
@@ -374,17 +391,17 @@ function stopcmpWidget(spec) {
       chip.set(bit);
       svg.setBridge(def.wiring === 'NC' ? !pressed : !!pressed);
       if (broken) svg.classList.add('cut'); else svg.classList.remove('cut');
-      el.dataset.broken = broken ? '1' : '0';
-      el.dataset.pressed = pressed ? '1' : '0';
-      el.dataset.bit = bit ? '1' : '0';
-      el.dataset.out = outOn ? '1' : '0';
-      wire.dataset.broken = broken ? '1' : '0';
+      setData(el, 'broken', broken ? '1' : '0');
+      setData(el, 'pressed', pressed ? '1' : '0');
+      setData(el, 'bit', bit ? '1' : '0');
+      setData(el, 'out', outOn ? '1' : '0');
+      setData(wire, 'broken', broken ? '1' : '0');
       wire.classList.toggle('from-device', def.wiring === 'NC' ? !pressed : !!pressed);
       wire.classList.toggle('on', !broken && bit);
-      cutBtn.setAttribute('aria-pressed', broken ? 'true' : 'false');
-      cutBtn.textContent = broken ? '🔧 Repair the wire' : '✂ Cut the wire';
+      setAttr(cutBtn, 'aria-pressed', broken ? 'true' : 'false');
+      setText(cutBtn, broken ? '🔧 Repair the wire' : '✂ Cut the wire');
       const hazard = broken && def.kind === 'no-xio' && outOn;
-      el.dataset.hazard = hazard ? '1' : '0';
+      setData(el, 'hazard', hazard ? '1' : '0');
       let msg;
       if (def.kind === 'mismatch') {
         msg = broken
@@ -405,7 +422,7 @@ function stopcmpWidget(spec) {
           ? 'At rest: bit = 1, XIC passes, motor ON.'
           : 'At rest: bit = 0, XIO passes, motor ON. Behaves the same as the left — until a wire breaks.';
       }
-      status.innerHTML = LK(msg);
+      setHTML(status, LK(msg));
     }
     core.renderRungs(ladderBox, prog, ctx);
     tick();
@@ -451,16 +468,19 @@ function stopcmpWidget(spec) {
     }
     sync();
   });
-  const lp = loop(() => {
-    // keep power-flow animation fresh and pick up cut/press state for the challenge
-    sides.forEach((s) => s.tick());
-    if (mismatch) mismatch.tick();
-    sync();
-  });
-  return { el, start: lp.start, stop: lp.stop };
+  onChange = sync;
+  sync();
+  return { el, start() {}, stop() {}, tick() { sides.forEach((x) => x.tick()); if (mismatch) mismatch.tick(); sync(); } };
 }
 
-const TYPES = { ladder: ladderWidget, device: deviceWidget, io: ioWidget, scan: scanWidget, stopcmp: stopcmpWidget };
+/* =================== calc (shared calculator card; see calculators.js) =================== */
+function calcWidget(spec) {
+  if (!window.LadderCalcs) throw new Error('widgets: calculators.js is not loaded');
+  const c = window.LadderCalcs.create(spec.calc, spec.options);
+  return { el: c.el, start() {}, stop() {}, compute: c.compute };
+}
+
+const TYPES = { ladder: ladderWidget, device: deviceWidget, io: ioWidget, scan: scanWidget, stopcmp: stopcmpWidget, calc: calcWidget };
 function create(spec) {
   const fn = TYPES[spec && spec.type];
   if (!fn) throw new Error('widgets: unknown widget type ' + (spec && spec.type));

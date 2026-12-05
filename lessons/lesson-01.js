@@ -17,7 +17,8 @@ LadderLessons.register({
   terms: ['plc', 'io', 'input', 'output', 'field-device', 'cpu', 'hmi', 'program', 'ladder-logic', 'bit', 'tag', 'true-false', 'scan', 'scan-time', 'ms',
     'power-rail', 'rung', 'rung-condition', 'power-flow', 'instruction', 'contact', 'coil', 'xic', 'ote', 'xio', 'pb', 'momentary', 'maintained', 'no', 'nc',
     'normally', 'lamp', 'motor', 'sensor', 'energized', 'run-mode', 'image-table', 'discrete', 'simulator',
-    'fail-safe', 'wire-break', 'e-stop', 'safety-relay'],
+    'fail-safe', 'wire-break', 'e-stop', 'safety-relay',
+    'inductive-load', 'flyback-diode', 'snubber', 'mov', 'decoupling-capacitor', 'contact-bounce'],
 
   slides: [
     { id: 'welcome', type: 'intro', short: 'Start', trail: false,
@@ -71,7 +72,16 @@ LadderLessons.register({
       dos: ['Remember: the program decides the outputs. Nobody “presses” an output.',
         'Operators often see outputs on an [[HMI]] screen — a touchscreen that talks to the PLC.'],
       donts: ['Don’t wire a big motor straight to a PLC output. The output is small; it switches a [[contactor]] that switches the motor.'],
-      terms: ['output', 'energized', 'lamp', 'motor', 'hmi'] },
+      fieldNote: {
+        title: 'Field note: protecting I/O and power pins',
+        html: '<p>Real wires are not perfect. Three common problems, and the usual fix for each:</p><ul>' +
+          '<li><b>Coils on outputs.</b> Relay coils, solenoids and contactor coils are [[inductive loads|inductive-load]]. When one switches off it kicks back a voltage spike that can damage the output or burn the contacts. Put a [[flyback diode|flyback-diode]] across a DC coil, or an [[RC snubber|snubber]] or a [[MOV]] across an AC coil.</li>' +
+          '<li><b>Noisy or bouncy inputs.</b> A limit switch that chatters, or a long wire next to a motor cable, can make one press look like five. A small capacitor or the input filter time on the card calms it ([[contact bounce|contact-bounce]]).</li>' +
+          '<li><b>Wobbly supply.</b> A [[decoupling capacitor|decoupling-capacitor]] near a power pin steadies the voltage when a load switches.</li></ul>' +
+          '<p><b>Don’t</b> add parts by guesswork: a diode wired backwards shorts the supply. Check the device’s datasheet and your site’s standard.</p>',
+        link: { href: 'https://snydergj.github.io/automation-lab/', text: 'Automation Lab, lesson 0.4: Protecting I/O (capacitors, RC snubbers, flyback diodes and MOVs) — full detail there' }
+      },
+      terms: ['output', 'energized', 'lamp', 'motor', 'hmi', 'inductive-load', 'flyback-diode', 'snubber', 'mov', 'decoupling-capacitor', 'contact-bounce'] },
 
     { id: 'scan', short: 'Scan',
       title: 'The scan: read → solve → write',
@@ -122,7 +132,7 @@ LadderLessons.register({
       analogy: 'A gate that opens only while its bit says 1 — like a door that opens while you hold your badge on the reader.',
       dos: ['Say it in plain words: Examine If Closed = “is this bit 1?”', 'Pair XIC with a NO start button: it passes only while the button is held.'],
       donts: ['Don’t think XIC changes the bit. It only looks — it never turns anything on or off.'],
-      note: 'Other names for the same thing: “normally open contact”, “examine on”.',
+      note: 'Some brands call this a <b>normally open contact</b> (IEC 61131-3), or “examine on”.',
       terms: ['xic', 'contact', 'power-flow'] },
 
     { id: 'ote', short: 'OTE coil', symbol: 'OTE',
@@ -137,6 +147,7 @@ LadderLessons.register({
       analogy: 'A light bulb at the end of a wire: power arrives, it glows; power goes, it’s dark. No memory.',
       dos: ['Put the OTE at the far right end of the rung.', 'Use one OTE per tag. Two coils for the same tag fight each other (more in Lesson 8).'],
       donts: ['Don’t expect an OTE to remember. When the rung goes FALSE, the output goes OFF.'],
+      note: 'Some brands call this a <b>coil</b> (IEC 61131-3).',
       terms: ['ote', 'coil', 'energized', 'rung-condition'] },
 
     { id: 'first-rung', short: 'First rung',
@@ -168,17 +179,24 @@ LadderLessons.register({
 
     { id: 'flip', short: 'Flip it',
       title: 'Sneak peek: flip the contact',
-      abbr: [['XIO', 'Examine If Open']],
-      lead: 'Tap the contact on this rung. It flips from XIC ‑| |‑ to [[XIO]] ‑|/|‑, the opposite check: <b>XIO passes power when its bit is 0</b>.',
-      widget: { type: 'ladder', flip: true, rungs: [{ logic: ['XIC:START_PB'], outputs: ['OTE:LAMP'] }],
-        inputs: [{ tag: 'START_PB', label: 'START', device: 'pb', wiring: 'NO' }], outputs: [{ tag: 'LAMP', label: 'Lamp', show: 'lamp' }],
-        challenge: { text: 'Flip the contact to XIO. The lamp comes on by itself! Now make it go OFF.', flipped: true, expect: { LAMP: false, START_PB: true },
+      abbr: [['XIO', 'Examine If Open'], ['NO', 'Normally Open'], ['NC', 'Normally Closed']],
+      lead: 'Tap a contact on either rung. It flips from XIC ‑| |‑ to [[XIO]] ‑|/|‑, the opposite check: <b>XIO passes power when its bit is 0</b>. Rung 1 has a [[NO]] START button (bit 0 at rest). Rung 2 has an [[NC]] guard-door switch: it is closed at rest, so its bit is already <b>1</b>.',
+      widget: { type: 'ladder', flip: true,
+        rungs: [{ logic: ['XIC:START_PB'], outputs: ['OTE:LAMP'] }, { logic: ['XIC:GUARD_SW'], outputs: ['OTE:READY_LAMP'] }],
+        inputs: [{ tag: 'START_PB', label: 'START', device: 'pb', wiring: 'NO' },
+          { tag: 'GUARD_SW', label: 'Guard door', device: 'switch', wiring: 'NC', onText: 'OPEN', offText: 'CLOSED' }],
+        outputs: [{ tag: 'LAMP', label: 'Lamp', show: 'lamp' }, { tag: 'READY_LAMP', label: 'Ready lamp', show: 'lamp' }],
+        tryIt: ['Rung 2 (NC switch + XIC): the ready lamp is already <b>on</b> with the guard closed. Open the guard and it goes out.',
+          'Now tap the rung 2 contact to make it XIO. Everything flips: the lamp is off at rest and comes on when the guard opens.',
+          'Compare with rung 1 (NO button + XIC), which is off at rest. Same contact, opposite resting state.'],
+        challenge: { text: 'Flip the rung 1 contact to XIO. The lamp comes on by itself! Now make it go OFF.', flipped: true, expect: { LAMP: false, START_PB: true },
           doneText: 'With XIO, pressing START (bit = 1) <i>blocks</i> the power. XIO means “NOT”.' } },
-      usedFor: 'Doing something when a thing is NOT happening — like a “machine stopped” lamp.',
+      usedFor: 'Doing something when a thing is NOT happening — like a “machine stopped” lamp. An NC switch such as a guard-door switch is read the opposite way round from a NO button: closed (bit 1) means “all OK”.',
       analogy: 'XIC: “IF the door is open, sound the chime.” XIO: “IF the door is NOT open, the light stays on.”',
-      dos: ['Use XIO when you want “NOT”.'],
+      dos: ['Use XIO when you want “NOT”.', 'Check the device first: a [[NC]] switch reads 1 at rest, a [[NO]] button reads 0 at rest.'],
       donts: ['Don’t worry if this feels backwards. Lesson 2 is all about XIO and NC devices.'],
-      terms: ['xio', 'xic'] },
+      note: 'Some brands call XIO a <b>normally closed contact</b> (IEC 61131-3).',
+      terms: ['xio', 'xic', 'nc', 'no'] },
 
 
     { id: 'stop-wiring', short: 'STOP wiring',
@@ -214,7 +232,8 @@ LadderLessons.register({
       body: '<table class="abbr-table"><tr><th>Short</th><th>Stands for</th></tr>' +
         '<tr><td>PLC</td><td>Programmable Logic Controller</td></tr><tr><td>I/O</td><td>Inputs / Outputs</td></tr><tr><td>CPU</td><td>Central Processing Unit</td></tr>' +
         '<tr><td>HMI</td><td>Human-Machine Interface</td></tr><tr><td>PB</td><td>PushButton</td></tr><tr><td>NO / NC</td><td>Normally Open / Normally Closed</td></tr>' +
-        '<tr><td>XIC</td><td>Examine If Closed</td></tr><tr><td>XIO</td><td>Examine If Open</td></tr><tr><td>OTE</td><td>Output Energize</td></tr><tr><td>ms</td><td>millisecond</td></tr></table>',
+        '<tr><td>XIC</td><td>Examine If Closed</td></tr><tr><td>XIO</td><td>Examine If Open</td></tr><tr><td>OTE</td><td>Output Energize</td></tr><tr><td>ms</td><td>millisecond</td></tr></table>' +
+        '<p class="seealso muted small"><b>See also:</b> <b>Wire it</b> — <a href="https://snydergj.github.io/control-cabinet-trainer/" target="_blank" rel="noopener">Cabinet Lab</a> · <b>Pick or understand the device</b> — <a href="https://snydergj.github.io/automation-lab/" target="_blank" rel="noopener">Automation Lab</a></p>',
       terms: ['plc', 'io', 'scan', 'bit', 'tag', 'power-rail', 'rung', 'xic', 'ote', 'xio', 'no', 'nc', 'hmi', 'fail-safe'] }
   ],
 
