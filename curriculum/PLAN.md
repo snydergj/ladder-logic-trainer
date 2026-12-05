@@ -5,7 +5,7 @@
 **Shape of every lesson:** interactive slide deck (one symbol/idea per slide, in the order a program builds up) → quiz (exactly 8 questions, 7 to pass) → build exercise in the simulator (graded by the rule-based tutor).
 **Cadence:** one new lesson per day, 2026-12-03 → 2026-12-24 (Lesson 2 builds 2026-12-06, then one per day; shifted two days after the usage pause on 2026-12-04/05). The daily routine follows `curriculum/DAILY_RUN.md` and the file format in `curriculum/LESSON_FORMAT.md`.
 
-Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 'ready'` · **planned** = outline only.
+Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with `status: 'ready'` · **planned** = outline only.
 
 | # | Date | Title | Build exercise | Engine work needed first | Status |
 |---|------|-------|----------------|--------------------------|--------|
@@ -30,7 +30,7 @@ Status key: **done** = built, tested, in `lessons/manifest.js` with `status: 're
 | 19 | 2026-12-23 | Troubleshooting & reading someone else’s ladder | `l19-*` — find and fix 3 planted faults | "fault" mode: preloaded broken program | planned |
 | 20 | 2026-12-24 | Capstone: a mini sorting machine | `l20-*` — full machine, many checks | sorter plant graphic | planned |
 
-> **Engine work rule:** if a lesson needs an instruction the scan engine does not have yet, add it first (scan engine in `app.js` → `evalNode`/`evalTimer`/`scanProgram`, renderer `renderOutput`/`symbolSVG`, palette `renderPalette` defs, widget token parser `widgets.js parseTok`, `LadderSymbols` already draws OTL/OTU/TOF/RTO/CTU/CTD/RES/ONS/EQU/GRT/LES), then add engine tests to `tests/verify.js`, then build the lesson. Keep existing instructions’ behaviour unchanged — all prior checks must still pass.
+> **Engine work rule:** if a lesson needs an instruction the scan engine does not have yet, add it first (scan engine in `src/packages/ladder-core/engine.js` → `evalNode`/`evalTimer`/`scanProgram`; renderer `renderOutput`/`symbolSVG` and palette `renderPalette` defs in `src/simulator/simulator.js`; widget token parser `parseTok` in `src/packages/widgets/widgets.js`; `LadderSymbols` in `src/packages/glossary/glossary-ui.js` already draws OTL/OTU/TOF/RTO/CTU/CTD/RES/ONS/EQU/GRT/LES), then add engine tests to `tests/verify.cjs`, then build the lesson. Keep existing instructions’ behaviour unchanged — all prior checks must still pass.
 
 ---
 

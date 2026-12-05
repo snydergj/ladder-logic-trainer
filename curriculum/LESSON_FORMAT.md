@@ -1,18 +1,37 @@
 # Lesson format — how to add a lesson to Ladder Lab
 
-This is the complete reference for writing a lesson. A run with **no other context** should be able to add Lesson N by reading this file, `PLAN.md` (what to teach) and `lessons/lesson-01.js` (a full working example).
+This is the complete reference for writing a lesson. A run with **no other context** should be able to add Lesson N by reading this file, `PLAN.md` (what to teach) and `src/content/lessons/lesson-01.js` (a full working example).
 
 Adding a lesson = **one new file + one manifest edit + glossary entries + (optional) one test file**:
 
 | What | Where |
 |------|-------|
-| Lesson data (slides, quiz, build exercise) | `lessons/lesson-NN.js` (NN = two digits, e.g. `lesson-02.js`) |
-| Make it playable | `lessons/manifest.js` → set `status: 'ready'`, `file: 'lessons/lesson-NN.js'`, `build: '<scenario id>'` |
-| New words / symbols | append to `glossary.js`; add `N` to `lessons: [...]` of every term the lesson teaches |
-| Lesson-specific interactive tests | `tests/lessons/lesson-NN.test.js` (generic checks run automatically) |
+| Lesson data (slides, quiz, build exercise) | `src/content/lessons/lesson-NN.js` (NN = two digits, e.g. `lesson-02.js`) |
+| Make it playable | `src/content/lessons/manifest.js` → set `status: 'ready'`, `file: 'lesson-NN.js'`, `build: '<scenario id>'` |
+| New words / symbols | append to `src/content/glossary.js`; add `N` to `lessons: [...]` of every term the lesson teaches |
+| Lesson-specific interactive tests | `tests/lessons/lesson-NN.test.cjs` (generic checks run automatically) |
 | Status / date | `curriculum/PLAN.md` table + section (`planned` → **done**) |
 
-No build step. Everything is plain JS loaded by `index.html`; lesson files are injected by `lessons.js` from the manifest (works from `file://` and from any static host).
+The app is **React 19 + Vite 7** (since 2026-12-05). A lesson is still **plain data**: you never touch React components or package code to add one. `src/content/lessons/index.js` picks up every `lesson-NN.js` at build time (`import.meta.glob`) and plays the ones the manifest marks `ready`.
+
+Where things live (folders are already split the way the shared monorepo will be, architecture.md §2.1):
+
+| Folder | What | Daily lesson run touches it? |
+|---|---|---|
+| `src/content/` | lessons, manifest, glossary terms (course content) | **yes** |
+| `src/packages/ladder-core/` | program model, scan engine, scenarios, grader (no DOM) | only for new instructions (engine-first lessons) |
+| `src/packages/widgets/` | slide widgets (`ladder`, `device`, `io`, `scan`, `stopcmp`, `calc`) | only for a new widget type |
+| `src/packages/lesson-engine/` | slide deck, quiz engine (8 / 7), lesson registry + schema check | no |
+| `src/packages/{glossary,calculators,progress,ui}/` | glossary UI, shared calculators, storage adapter + progress, Report-an-issue button | no |
+| `src/simulator/` | simulator editor, I/O panel, practice-scenario Learn/Quiz/Build flow | only for engine-first lessons |
+| `src/config.json` | the one feature-flag file (Report-an-issue hidden, LLM tutor off) | no |
+
+Commands (from `/workspace/ladder-trainer`; run `npm ci` once if `node_modules/` is missing):
+
+* `npm run test:content` — lesson schema, manifest ↔ files, glossary links (no browser, seconds).
+* `npm run build` — Vite build into `dist/` (base `/ladder-logic-trainer/`).
+* `npm run preview` — serves `dist/` at `http://localhost:4173/ladder-logic-trainer/` (leave it running in the background).
+* `npm run test:e2e` — the full headless suite against the preview server. `npm test` = content + build + e2e (start the preview first).
 
 ---
 
@@ -20,7 +39,7 @@ No build step. Everything is plain JS loaded by `index.html`; lesson files are i
 
 * Audience: engineers new to PLCs, interns. **Assume they know no PLC words.**
 * Short sentences. One idea per sentence. Plain words (“turns on”, “blocks power”).
-* **Every abbreviation is spelled out** on the slide where it first appears (`abbr` list) and exists in `glossary.js`.
+* **Every abbreviation is spelled out** on the slide where it first appears (`abbr` list) and exists in `src/content/glossary.js`.
 * **Every technical term is a glossary link** the first time it appears on a slide: `[[term]]`.
 * **One symbol or concept per slide.** Slides follow the order a program is built: earlier slides are the parts, later slides combine them. Each slide should feel like “the previous slide + one new thing”.
 * **Every concept slide has an interactive widget** if at all possible (target ≥ 70 % of slides; tests enforce it). Learners should press, flip and watch — not just read.
@@ -36,29 +55,30 @@ No build step. Everything is plain JS loaded by `index.html`; lesson files are i
 * **Instruction slides** carry a short “Some brands call this …” note with the IEC 61131-3 name (XIC → normally open contact, XIO → normally closed contact, OTE → coil, TON/TOF → on-/off-delay timer, RTO → retentive timer, CTU/CTD → up-/down-counter, ONS → rising-edge / one-shot). Put it in the slide’s `note`.
 * **Calculators:** if a slide, example or quiz question needs a calculation, embed the shared calculator next to it: slide widget `{ type: 'calc', calc: 'timer-preset' }` (see 5.8). Do not write one-off calculators.
 * **Field notes:** a short real-world aside goes in the slide’s `fieldNote` (5.9), not in the lead.
-* **Touch (iPad / iPhone) rules for widgets:** write to the DOM only when a value changed (use `setText` / `setHTML` / `setData` in `widgets.js`); never run a timer that rewrites a control the learner may be tapping; no `preventDefault` or `stopPropagation` on `pointerdown` (use `touch-action` in CSS instead); no CSS `zoom` (use `transform: scale` and size the box); tap targets at least 44 px on touch; keep controls from moving between taps (reserve space for text that changes). `tests/verify.js` has a touch regression test for the STOP wiring slide and an idle-churn check on every slide.
+* **Touch (iPad / iPhone) rules for widgets:** write to the DOM only when a value changed (use `setText` / `setHTML` / `setData` in `src/packages/widgets/widgets.js`); widgets are imperative on purpose — they live outside React so their 50 ms scan never re-renders the page; never run a timer that rewrites a control the learner may be tapping; no `preventDefault` or `stopPropagation` on `pointerdown` (use `touch-action` in CSS instead); no CSS `zoom` (use `transform: scale` and size the box); tap targets at least 44 px on touch; keep controls from moving between taps (reserve space for text that changes). `tests/verify.js` has a touch regression test for the STOP wiring slide and an idle-churn check on every slide.
 * **Links:** never link to a raw-file proxy, CDN or other mirror of the repo. Use relative links or `https://snydergj.github.io/<repo>/...` (Ladder: `ladder-logic-trainer`, Cabinet: `control-cabinet-trainer`, Automation: `automation-lab`).
 * **See also** (end of lesson, recap slide): up to three links in the order Program it (Ladder), Wire it (Cabinet Lab), Pick or understand the device (Automation Lab).
 
 ## 2. The lesson file
 
 ```js
-/* Lesson N — <title>. Format: curriculum/LESSON_FORMAT.md */
-LadderLessons.register({
+/* Lesson N — <title>. Format: curriculum/LESSON_FORMAT.md
+   File: src/content/lessons/lesson-NN.js — plain data, no imports. */
+export default {
   n: 2,                                   // lesson number (matches manifest + PLAN.md)
   id: 'lesson-02',
   title: 'Normally closed devices & the XIO contact',   // MUST equal manifest title
   subtitle: 'One line shown on the lesson card.',
   minutes: 15,                            // rough time, shown on the card
   objectives: ['…', '…', '…'],            // ≥ 3, learner-facing ("Explain why…", "Use XIO to…")
-  terms: ['xio', 'nc', 'truth-table'],    // glossary ids this lesson TEACHES (each must list N in glossary.js `lessons`)
+  terms: ['xio', 'nc', 'truth-table'],    // glossary ids this lesson TEACHES (each must list N in src/content/glossary.js `lessons`)
   slides: [ /* §3 */ ],
   quiz: { questions: [ /* §6, exactly 8 items */ ] },
   build: { /* §7 */ }                     // or null if the lesson has no build exercise
-});
+};
 ```
 
-`LadderLessons.register` throws if `n` or `slides` is missing. All text fields accept a little HTML (`<b> <i> <code> <br> <u>`) and glossary links.
+The lesson registry (and `npm run test:content`) rejects a lesson without `n`, `title`, `slides`, or with a quiz that is not exactly 8 questions. All text fields accept a little HTML (`<b> <i> <code> <br> <u>`) and glossary links.
 
 ## 3. Slides
 
@@ -101,7 +121,7 @@ Rendering (automatic): desktop shows text left, widget right; phones show **lead
 
 * `[[XIC]]` → looks up by id, term, expansion or any `aka` (case-insensitive) and renders a tappable, dotted-underlined word that opens a popover (term, expansion, symbol drawing, definition, “see Lesson N”, “Open in glossary →”).
 * `[[shown text|id]]` → custom display text, e.g. `[[inputs|input]]`, `[[power rails|power-rail]]`.
-* Unknown links render red (`.gl-missing`) and **fail the tests**. Add the term to `glossary.js` first.
+* Unknown links render red (`.gl-missing`) and **fail the tests**. Add the term to `src/content/glossary.js` first.
 * Works in: slide `title`, `lead`, `body`, `usedFor`, `analogy`, `dos`, `donts`, `keyPoints`, `note`, widget `caption`/`tryIt`/challenge text, quiz prompts/answers/explanations, build `intro`.
 
 ## 5. Interactive widgets (`slide.widget`)
@@ -123,7 +143,7 @@ rungs: [
 ]
 ```
 
-Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `TON:Tn:<preset>`, branch `{ or: [[…], […]] }` (one level, no nesting). Timer bits usable as contacts: `T1.EN`, `T1.TT`, `T1.DN`. An empty `logic: []` = rung with no conditions (always true in RUN). New instructions (OTL, OTU, TOF, RTO, CTU, CTD, RES, ONS, compares) need engine work first — see PLAN.md “Engine work rule”, then add the token to `parseTok` in `widgets.js` and document it here.
+Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `TON:Tn:<preset>`, branch `{ or: [[…], […]] }` (one level, no nesting). Timer bits usable as contacts: `T1.EN`, `T1.TT`, `T1.DN`. An empty `logic: []` = rung with no conditions (always true in RUN). New instructions (OTL, OTU, TOF, RTO, CTU, CTD, RES, ONS, compares) need engine work first — see PLAN.md “Engine work rule”, then add the token to `parseTok` in `src/packages/widgets/widgets.js` and document it here.
 
 ### 5.2 `ladder` — live rung(s)
 
@@ -196,7 +216,7 @@ Two live mini-circuits side by side, each with a field-wiring view (STOP pushbut
 Test hooks: `.wgt-stopcmp[data-mismatch]`, `.wside[data-kind="nc-xic"|"no-xio"|"mismatch"][data-bit][data-out][data-broken][data-pressed][data-hazard]`, `[data-act="cut"]`, `[data-act="mismatch"]`. Challenge option `cutBoth: true` completes when both main sides have been cut. Reuse this widget (or link to `#lesson/1/s/stop-wiring`) in Lesson 2 and Lesson 6 rather than rebuilding the comparison.
 
 ### 5.8 `calc` — embedded shared calculator
-`{ type: 'calc', calc: 'timer-preset' }` mounts a card from `calculators.js` (same ids, class names `.calc`, `.calc-result`, `.calc-invalid` and `data-calc="<id>"` as the other Labs). Only `timer-preset` exists so far (time base, wait time ⇄ preset counts, `T1.PRE` / `T1.ACC` read-out). To add `ohms`, `loop-scale`, `fla` or `vdrop`, register one factory in `calculators.js`; no other file changes. The simulator’s timer “PRE and ACC” learn card embeds it. Red is used only for invalid input.
+`{ type: 'calc', calc: 'timer-preset' }` mounts a card from `src/packages/calculators/calculators.js` (same ids, class names `.calc`, `.calc-result`, `.calc-invalid` and `data-calc="<id>"` as the other Labs). Only `timer-preset` exists so far (time base, wait time ⇄ preset counts, `T1.PRE` / `T1.ACC` read-out). To add `ohms`, `loop-scale`, `fla` or `vdrop`, register one factory in `calculators.js`; no other file changes. The simulator’s timer “PRE and ACC” learn card embeds it. Red is used only for invalid input.
 
 ### 5.9 `fieldNote` — a short “Field note” callout (slide key, not a widget)
 `fieldNote: { title: 'Field note: …', html: '<p>…</p><ul><li>…</li></ul>', link: { href, text } }` renders a cyan callout under the slide’s cards (after the widget on phones). `html` takes the same `[[glossary links]]`. `link` opens in a new tab; use it to point at another Lab for detail. Lesson 1’s “Outputs” slide uses it for protecting I/O (flyback diodes, RC snubbers, MOVs, decoupling capacitors).
@@ -233,7 +253,7 @@ Two ways:
 build: { scenario: 'seal', title: 'Start/stop motor with a seal-in', intro: '<p class="lesson-intro"><b>Lesson 5 build:</b> …</p>' }
 ```
 
-**(b) Define a new scenario as data** (registered automatically through `LadderCore.registerScenario`):
+**(b) Define a new scenario as data** (registered automatically by the lesson registry through `registerScenario` in `src/packages/ladder-core/engine.js`):
 
 ```js
 build: {
@@ -271,11 +291,11 @@ build: {
 ```
 
 Check step fields: `set` = physical inputs at the start of the step (`true` = pressed / switched on; NC wiring is applied for you), `expect` = output/memory bits after the step, `ms` = how long to run (default 200 ms), `setup: true` = a prerequisite (if it fails the check shows “blocked”, not “fail”). Timer checks: give a step `ms: 3500`, or use the built-in scenario format with `waitFor` (see `CHECKS_HORN` in `app.js`).
-`hints[checkId]` may be a string or `(analysis, failed) => string`. `analysis` has `contacts [{type, tag, branchId}]`, `coils [{tag}]`, `timers`, `branches`, `unassigned`, `emptyPaths`, `emptyLogicRungs` (see `analyze()` in `app.js`). A default “double coil” lint is added automatically.
+`hints[checkId]` may be a string or `(analysis, failed) => string`. `analysis` has `contacts [{type, tag, branchId}]`, `coils [{tag}]`, `timers`, `branches`, `unassigned`, `emptyPaths`, `emptyLogicRungs` (see `analyze()` in `src/packages/ladder-core/engine.js`). A default “double coil” lint is added automatically.
 
 The build opens the simulator in **lesson mode** (`#lesson/N/build`): lesson bar on top (← Slides, title, status, “Next lesson”), the old Learn/Quiz stepper and scenario tabs hidden, pro tips still active, Live I/O and the plant panel generated from `io` (pushbuttons/switches with keyboard `key`, lamps/motors/horns). When “Grade my circuit” passes every required check, the lesson is marked **complete** and the next lesson unlocks.
 
-## 8. Glossary entries (`glossary.js`)
+## 8. Glossary entries (`src/content/glossary.js`)
 
 ```js
 { id: 'xio', term: 'XIO', expand: 'Examine If Open', aka: ['normally closed contact', 'examine off'], cat: 'symbol',
@@ -288,10 +308,10 @@ The build opens the simulator in **lesson mode** (`#lesson/N/build`): lesson bar
 * `planned`: lesson where it will be taught fully (“coming in Lesson N”) — remove or leave once taught.
 * Keep ids stable forever (they are in URLs: `#glossary/xio`).
 
-## 9. Manifest entry (`lessons/manifest.js`)
+## 9. Manifest entry (`src/content/lessons/manifest.js`)
 
 ```js
-{ n: 2, id: 'lesson-02', date: '2026-12-06', status: 'ready', file: 'lessons/lesson-02.js', build: 'l2-stopped-lamp',
+{ n: 2, id: 'lesson-02', date: '2026-12-06', status: 'ready', file: 'lesson-02.js', build: 'l2-stopped-lamp',
   title: 'Normally closed devices & the XIO contact', summary: 'One line shown before the lesson is ready.' }
 ```
 
@@ -299,12 +319,22 @@ The build opens the simulator in **lesson mode** (`#lesson/N/build`): lesson bar
 
 ## 10. Tests
 
-`node tests/verify.js` (headless Chrome via `playwright-core`; `CHROME=/path` to override; `APP_URL=https://…` to test a deployed copy). It must end with `ALL VERIFICATION CHECKS PASSED` and **no console errors**.
+Tests run against the **built** app, never the source:
 
-**Generic per-lesson checks — automatic.** `tests/lesson-checks.js` runs for every manifest entry with `status: 'ready'`:
+```bash
+cd /workspace/ladder-trainer
+npm run test:content                          # schema, manifest, glossary links (no browser)
+npm run build                                 # dist/
+npm run preview > /tmp/ll-preview.log 2>&1 &  # http://localhost:4173/ladder-logic-trainer/ (skip if already running)
+npm run test:e2e                              # node tests/verify.cjs: headless Chrome via playwright-core
+```
+
+`tests/verify.cjs` uses `playwright-core` (falls back to `/workspace/pw-tools/node_modules/playwright-core`) and `/usr/bin/google-chrome` (`CHROME=/path` to override). `APP_URL=https://snydergj.github.io/ladder-logic-trainer/ node tests/verify.cjs` (= `npm run test:live`) runs the same suite against the live site. Test files are CommonJS (`.cjs`) because the package is an ES module. It must end with `ALL VERIFICATION CHECKS PASSED` and **no console errors**.
+
+**Generic per-lesson checks — automatic.** `tests/lesson-checks.cjs` runs for every manifest entry with `status: 'ready'`:
 manifest matches · ≥ 6 slides with unique ids, `title` and `short` · every concept/symbol slide has lead, usedFor, analogy, dos, donts (≥ 4 such slides) · ≥ 70 % of slides have a known widget · every `[[link]]` resolves · every `terms` id exists and lists this lesson · ≥ 3 objectives · exactly 8 quiz questions · build scenario registered, its `solution` passes all required checks and `broken` fails one · every slide renders in the browser with the right counter and its widget, no red links · quiz: `need−1` right fails, `need` right passes, progress saved.
 
-**Lesson-specific checks — add one file per lesson:** `tests/lessons/lesson-NN.test.js`. It runs right after the generic checks (so the quiz is already passed and the build step is unlocked). Template:
+**Lesson-specific checks — add one file per lesson:** `tests/lessons/lesson-NN.test.cjs`. It runs right after the generic checks (so the quiz is already passed and the build step is unlocked). Template:
 
 ```js
 // Lesson N specific checks. ctx = { page, ok, url, shots, path, quiet }
@@ -331,9 +361,9 @@ Screenshot numbering: continue from the highest number already in `screenshots-d
 
 ## 11. Definition of done (per lesson)
 
-1. `lessons/lesson-NN.js` written to this format; manifest entry `ready`.
-2. New terms in `glossary.js`, `lessons` arrays updated.
-3. `tests/lessons/lesson-NN.test.js` covers every widget on the slides and the build via the UI.
-4. `node tests/verify.js` → ALL PASSED, no console errors (all prior checks still pass).
+1. `src/content/lessons/lesson-NN.js` written to this format; manifest entry `ready`.
+2. New terms in `src/content/glossary.js`, `lessons` arrays updated.
+3. `tests/lessons/lesson-NN.test.cjs` covers every widget on the slides and the build via the UI.
+4. `npm run test:content`, `npm run build`, then (preview running) `npm run test:e2e` → ALL PASSED, no console errors (all prior checks still pass).
 5. PLAN.md: status **done**, any changes to the outline noted.
 6. Screenshots added; zip rebuilt; repo synced (see `DAILY_RUN.md`).
