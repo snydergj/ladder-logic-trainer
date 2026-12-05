@@ -1,0 +1,61 @@
+name: Deploy to GitHub Pages
+
+# Builds the React 19 + Vite 7 app and publishes dist/ to https://snydergj.github.io/ladder-logic-trainer/
+# Runs on every push to main, and on demand (Actions tab → "Deploy to GitHub Pages" → Run workflow).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:content
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      # One-time switch of the Pages source from "Deploy from a branch" to "GitHub Actions" (a no-op once set).
+      # If the workflow token is not allowed to change it, this only warns; the manual fix is
+      # Settings → Pages → Build and deployment → Source: GitHub Actions.
+      - name: Make GitHub Actions the Pages source
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bt=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || echo unknown)
+          echo "Pages build_type before: $bt"
+          if [ "$bt" != "workflow" ]; then
+            if gh api -X PUT "repos/${{ github.repository }}/pages" -f build_type=workflow; then
+              echo "Pages build_type after: $(gh api "repos/${{ github.repository }}/pages" --jq .build_type)"
+            else
+              echo "::warning::Could not switch the Pages source to GitHub Actions with the workflow token. Settings → Pages → Source: GitHub Actions."
+            fi
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
