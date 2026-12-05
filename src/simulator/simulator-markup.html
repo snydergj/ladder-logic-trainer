@@ -1,0 +1,168 @@
+<!-- Static markup for the simulator island (practice scenarios + lesson build exercises). Rendered once by React (SimulatorIsland), then driven by simulator.js. -->
+<div class="stepbar" id="stepbar">
+  <div class="lessonbar" id="lessonBar"></div>
+  <ol class="stepper" id="stepper" aria-label="Progress: Learn, Quiz, Build">
+    <li><button type="button" data-step="learn"><i>1</i><span>Learn</span></button></li>
+    <li class="sep" aria-hidden="true">›</li>
+    <li><button type="button" data-step="quiz"><i>2</i><span>Quiz</span></button></li>
+    <li class="sep" aria-hidden="true">›</li>
+    <li><button type="button" data-step="build"><i>3</i><span>Build</span></button></li>
+  </ol>
+  <div class="stepright">
+    <span class="muted small" id="stepNote"></span>
+    <a href="#" id="skipBuild" class="skip">skip to build →</a>
+    <label class="tipsw" title="Random real-world tips while you build"><input type="checkbox" id="tipsToggle" checked><span class="sw" aria-hidden="true"></span><span>Pro tips</span></label>
+  </div>
+</div>
+
+<section id="learnView" class="view" aria-label="Learn"><div id="learnBody"></div></section>
+<section id="quizView" class="view" aria-label="Quiz"><div id="quizBody"></div></section>
+
+<main class="grid">
+  <section class="panel plant-panel" id="plantPanel">
+    <div class="testbar" id="testBar" hidden></div>
+    <div class="plant" id="plant">
+      <svg viewBox="0 0 420 220" role="img" aria-label="Conveyor with motor and stack light">
+        <defs>
+          <filter id="glowG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <rect x="0" y="198" width="420" height="22" fill="#0e1422"/>
+        <!-- legs -->
+        <rect x="120" y="166" width="10" height="34" fill="#202c44"/><rect x="290" y="166" width="10" height="34" fill="#202c44"/>
+        <!-- belt -->
+        <rect x="90" y="140" width="240" height="26" rx="13" fill="#18212f" stroke="#33445f" stroke-width="2"/>
+        <line class="belt-dash anim" x1="104" y1="153" x2="316" y2="153" stroke="#4a6089" stroke-width="3" stroke-dasharray="12 12"/>
+        <g class="roller anim" style="transform-origin:103px 153px"><circle cx="103" cy="153" r="13" fill="#202c44" stroke="#4a6089" stroke-width="2"/><line x1="103" y1="141" x2="103" y2="165" stroke="#7e93bb" stroke-width="2"/><line x1="91" y1="153" x2="115" y2="153" stroke="#7e93bb" stroke-width="2"/></g>
+        <g class="roller anim" style="transform-origin:317px 153px"><circle cx="317" cy="153" r="13" fill="#202c44" stroke="#4a6089" stroke-width="2"/><line x1="317" y1="141" x2="317" y2="165" stroke="#7e93bb" stroke-width="2"/><line x1="305" y1="153" x2="329" y2="153" stroke="#7e93bb" stroke-width="2"/></g>
+        <!-- crates -->
+        <g class="crate anim" style="animation-delay:-0.2s"><rect x="0" y="108" width="34" height="32" rx="3" fill="#c98a3a" stroke="#8a5a1c" stroke-width="2"/><line x1="0" y1="124" x2="34" y2="124" stroke="#8a5a1c" stroke-width="2"/></g>
+        <g class="crate anim" style="animation-delay:-1.6s"><rect x="0" y="108" width="34" height="32" rx="3" fill="#c98a3a" stroke="#8a5a1c" stroke-width="2"/><line x1="0" y1="124" x2="34" y2="124" stroke="#8a5a1c" stroke-width="2"/></g>
+        <g class="crate anim" style="animation-delay:-3s"><rect x="0" y="108" width="34" height="32" rx="3" fill="#c98a3a" stroke="#8a5a1c" stroke-width="2"/><line x1="0" y1="124" x2="34" y2="124" stroke="#8a5a1c" stroke-width="2"/></g>
+        <!-- motor -->
+        <line x1="76" y1="153" x2="92" y2="153" stroke="#7e93bb" stroke-width="5"/>
+        <rect class="motor-body" x="14" y="122" width="62" height="60" rx="9" fill="#202c44" stroke="#4a6089" stroke-width="2"/>
+        <g stroke="#33445f" stroke-width="3"><line x1="26" y1="130" x2="26" y2="174"/><line x1="38" y1="130" x2="38" y2="174"/><line x1="50" y1="130" x2="50" y2="174"/><line x1="62" y1="130" x2="62" y2="174"/></g>
+        <text x="45" y="116" text-anchor="middle" fill="#8a99b3" font-size="12" font-family="ui-monospace,monospace">M1</text>
+        <g class="roller anim" style="transform-origin:84px 153px"><circle cx="84" cy="153" r="5" fill="#7e93bb"/><line x1="84" y1="146" x2="84" y2="160" stroke="#0b0f17" stroke-width="2"/></g>
+        <!-- wall horn + beacon (scenario 2) -->
+        <g class="horn-gfx">
+          <rect x="164" y="26" width="10" height="44" rx="3" fill="#202c44"/>
+          <path class="horn-body" d="M174 38 L210 22 L210 74 L174 58 Z" fill="#2a3a58" stroke="#4a6089" stroke-width="2" stroke-linejoin="round"/>
+          <g class="waves" fill="none" stroke-width="3" stroke-linecap="round"><path d="M220 36 Q230 48 220 60"/><path d="M230 28 Q246 48 230 68"/><path d="M240 20 Q262 48 240 76"/></g>
+          <rect x="296" y="66" width="38" height="8" rx="2" fill="#202c44"/>
+          <path class="beacon" d="M300 66 Q315 22 330 66 Z" stroke-width="2"/>
+        </g>
+        <!-- stack light -->
+        <rect x="378" y="104" width="10" height="96" fill="#202c44"/><rect x="366" y="194" width="34" height="8" rx="2" fill="#2a3a58"/>
+        <rect id="lampRed" class="lamp red" x="366" y="12" width="34" height="30" rx="6"/>
+        <rect id="lampAmber" class="lamp amber" x="366" y="44" width="34" height="30" rx="6"/>
+        <rect id="lampGreen" class="lamp green" x="366" y="76" width="34" height="30" rx="6"/>
+      </svg>
+      <div class="plant-dyn" id="plantDyn"></div>
+      <div class="plant-status" id="plantStatus">MOTOR STOPPED</div>
+    </div>
+  </section>
+
+  <section class="panel brief" id="briefPanel">
+    <details id="briefDetails" open>
+      <summary>Scenario brief</summary>
+      <div id="briefBody"></div>
+    </details>
+  </section>
+
+  <section class="panel ladder-panel">
+    <div class="panel-head">
+      <h2>Ladder editor</h2>
+      <div class="tools">
+        <button class="btn sm" id="showSolBtn">Show solution</button>
+        <button class="btn sm" id="loadSolBtn">Load solution</button>
+        <button class="btn sm ghost" id="loadBrokenBtn" title="Demo: a rung with no seal-in">Load broken demo</button>
+        <button class="btn sm ghost" id="clearBtn">Clear</button>
+      </div>
+    </div>
+    <div class="palette" id="palette"></div>
+    <div class="armhint" id="armHint">Pick a part, then click a <b>+</b> slot on the rung — or drag it there.</div>
+    <div class="rungs" id="rungs"></div>
+    <button class="btn sm ghost addrung" id="addRungBtn">+ Add rung</button>
+  </section>
+
+  <section class="panel io-panel" id="ioPanel">
+    <div class="panel-head"><h2>Live I/O</h2><span class="muted small">hold to press</span></div>
+    <div class="io-row" data-for="seal horn">
+      <div class="io-label"><code>START_PB</code><span>NO pushbutton</span></div>
+      <button class="pb start" id="startBtn" aria-label="START pushbutton, hold to press">START<small>hold</small></button>
+      <div class="bit" data-bit="START_PB"><i></i><b>0</b></div>
+    </div>
+    <div class="io-row" data-for="seal horn">
+      <div class="io-label"><code>STOP_PB</code><span>NC-wired · 1 at rest</span></div>
+      <button class="pb stop" id="stopBtn" aria-label="STOP pushbutton, hold to press">STOP<small>hold</small></button>
+      <div class="bit" data-bit="STOP_PB"><i></i><b>1</b></div>
+    </div>
+    <div class="io-row" data-for="seal">
+      <div class="io-label"><code>OL</code><span>overload · 1 = healthy</span></div>
+      <label class="switch"><input type="checkbox" id="olToggle"><span class="track"><span class="knob"></span></span><em id="olText">Healthy</em></label>
+      <div class="bit" data-bit="OL"><i></i><b>1</b></div>
+    </div>
+    <div class="io-row" data-for="horn">
+      <div class="io-label"><code>RUN_REQ</code><span>internal memory bit</span></div>
+      <div class="memtxt">latched by you</div>
+      <div class="bit" data-bit="RUN_REQ"><i></i><b>0</b></div>
+    </div>
+    <div class="io-row" data-for="horn">
+      <div class="io-label"><code>T1</code><span id="tmrLabel">TON · preset —</span></div>
+      <div class="tmr"><div class="tbar"><i id="tmrFill"></i></div><div class="tacc" id="tmrAcc">0.0 / — s</div>
+        <div class="tflags"><em data-f="EN">EN</em><em data-f="TT">TT</em><em data-f="DN">DN</em></div></div>
+      <div class="bit" data-bit="T1.DN"><i></i><b>0</b></div>
+    </div>
+    <div class="io-row" data-for="horn">
+      <div class="io-label"><code>HORN</code><span>output · warning horn</span></div>
+      <div class="motor-led horn" id="hornLed">OFF</div>
+      <div class="bit" data-bit="HORN"><i></i><b>0</b></div>
+    </div>
+    <div class="io-row out" data-for="seal horn">
+      <div class="io-label"><code>MOTOR</code><span>output</span></div>
+      <div class="motor-led" id="motorLed">OFF</div>
+      <div class="bit" data-bit="MOTOR"><i></i><b>0</b></div>
+    </div>
+    <div id="ioDyn"></div>
+    <p class="muted small keys" id="keysHint">Keys: hold <kbd>S</kbd> = START · hold <kbd>X</kbd> = STOP · <kbd>O</kbd> = toggle overload</p>
+  </section>
+
+  <section class="panel grader-panel">
+    <div class="panel-head">
+      <h2>Tutor · grader</h2>
+      <div class="tools">
+        <label class="chk"><input type="checkbox" id="replayChk" checked> Replay on plant</label>
+        <select id="replaySpeed" class="speed" title="Replay speed" aria-label="Replay speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        <button class="btn primary" id="gradeBtn">✓ Grade my circuit</button>
+      </div>
+    </div>
+    <div class="score" id="score" hidden></div>
+    <ul class="checks" id="checks"></ul>
+  </section>
+
+  <section class="panel tutor-panel">
+    <div class="panel-head"><h2>Tutor says</h2><span class="engine" id="engineBadge">rule-based</span></div>
+    <div class="tutor" id="tutor"><p class="muted">Build your rung, then hit <b>Grade my circuit</b>. The tutor runs a scripted test (press, release, stop, overload…) and explains anything that fails.</p></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<aside class="tip" id="tipToast" role="status" aria-live="polite" hidden>
+  <div class="tip-ico" aria-hidden="true">💡</div>
+  <div class="tip-body"><div class="tip-title">Pro tip <span class="tip-cat"></span></div><div class="tip-text"></div></div>
+  <button type="button" class="tip-x" aria-label="Dismiss tip">×</button>
+</aside>
+
+<div class="modal" id="solModal" hidden>
+  <div class="modal-card">
+    <div class="panel-head"><h2 id="solTitle">Solution</h2><button class="btn sm ghost" id="solClose">✕</button></div>
+    <div class="rungs" id="solRungs"></div>
+    <p class="muted small" id="solNote"></p>
+    <div id="solBody"></div>
+    <div class="modal-actions">
+      <button class="btn primary" id="solLoad">Load into editor</button>
+      <button class="btn" id="solLoadOL" data-for="seal">Load with overload (bonus)</button>
+    </div>
+  </div>
+</div>
