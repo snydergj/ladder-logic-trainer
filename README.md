@@ -1,17 +1,17 @@
-# LADDER//LAB — PLC ladder-logic trainer (prototype)
+# Ladder Lab — learn PLC ladder logic
 
 A browser-based, OpenPLC-style ladder simulator with an auto-grading "tutor". Wire up rungs, run them against a virtual conveyor, and get plain-language feedback on what went wrong. Plain HTML/CSS/JS — **no build step, no dependencies, no network calls**. Open `index.html`.
 
-**Live demo:** https://snydergj.github.io/ladder-logic-trainer/ (opens on the lesson list; Lesson 1: add `#lesson/1`; glossary: `#glossary`; practice scenarios: `#seal`, `#horn`). Hosted on GitHub Pages from the `main` branch. Fallback: https://raw.githack.com/snydergj/ladder-logic-trainer/main/index.html
+**Live demo:** https://snydergj.github.io/ladder-logic-trainer/ (opens on the lesson list; Lesson 1: add `#lesson/1`; glossary: `#glossary`; practice scenarios: `#seal`, `#horn`). Hosted on GitHub Pages from the `main` branch.
 
 All scenarios are generic teaching examples (nothing vendor- or employer-specific).
 
 ## Lessons (new): interactive slide decks › quiz › build
-The app now opens on a **lesson list** — a 20-lesson beginner course (one new lesson per day, 2026-12-03 → 2026-12-22; plan in `curriculum/PLAN.md`).
+The app now opens on a **lesson list** — a 20-lesson beginner course (one new lesson per day, 2026-12-03 → 2026-12-24; plan in `curriculum/PLAN.md`).
 - **Slide decks** — one symbol/idea per slide, in the order a program builds up (PLC → inputs → outputs → scan → power rails → rung → XIC → OTE → first rung …). Each slide: what it is, what it's used for, a real-world analogy, do's and don'ts, abbreviations spelled out. Prev/Next, ←/→ keys, swipe, progress dots, slide counter, a "build-up trail"; works on phones (widget first) and desktop.
 - **Interactive widgets on almost every slide**, all running on the real scan engine: press-and-hold pushbuttons, toggle switches, tap a contact to flip XIC ⇄ XIO, PLC RUN/STOP switch, live power flow, coils, lamps and motors; a field-device view (NO vs NC contacts moving), a big-picture PLC I/O view, a slow-motion scan (READ → SOLVE → WRITE) with step mode, and a side-by-side STOP wiring comparison (NC+XIC vs NO+XIO with a “cut the wire” toggle — also on the seal-in learn page). Small "🎯 challenges" turn reading into doing.
 - **Glossary** — `glossary.js` (69 terms seeded: everything in Lesson 1 and both scenarios, plus common basics). Underlined words in any lesson open a popover (symbol drawing, plain definition, abbreviation expansion, "see Lesson N"). Searchable full page (`#glossary`) and a slide-over panel from the 📖 button anywhere in the app.
-- **Quiz** per lesson (5–8 questions, 80 % to pass; "will it turn on?" questions are answered by the scan engine) → **Build exercise** in the simulator, graded by the tutor. Lesson 1 build: wire `START_PB` to `LAMP`. Lesson progress/locks live in `localStorage` (`ladderlab.lessons.v1`).
+- **Quiz** per lesson (exactly 8 questions, 7 to pass; "will it turn on?" questions are answered by the scan engine) → **Build exercise** in the simulator, graded by the tutor. Lesson 1 build: wire `START_PB` to `LAMP`. Lesson progress/locks live in `localStorage` (`ladderlab.lessons.v1`).
 - **Data-driven:** one file per lesson (`lessons/lesson-NN.js`) + an entry in `lessons/manifest.js`. Format: `curriculum/LESSON_FORMAT.md`; daily checklist: `curriculum/DAILY_RUN.md`.
 - Routes: `#home`, `#lesson/1`, `#lesson/1/s/5`, `#lesson/1/quiz`, `#lesson/1/build`, `#glossary`, `#glossary/xic`, `#seal`, `#horn`.
 
@@ -39,4 +39,4 @@ The app now opens on a **lesson list** — a 20-lesson beginner course (one new 
 Lessons 2–20 are planned, not built yet (one per day). One timer (`T1`), TON only (no TOF/RTO/counters/OTL/OTU yet — added as their lessons arrive), flat branches, fixed tag lists per scenario, work-in-progress ladders are not saved (only learning progress is), simplified scan model, quiz pass/skip state is client-side only (so it is a learning aid, not a certificate), touch devices use click-to-place (no drag).
 
 ## Hosting
-The repo is plain static files. The live site is GitHub Pages at https://snydergj.github.io/ladder-logic-trainer/, deployed from the `main` branch (repo root). A fallback copy is also available via [githack](https://raw.githack.com/snydergj/ladder-logic-trainer/main/index.html).
+The repo is plain static files. The live site is GitHub Pages at https://snydergj.github.io/ladder-logic-trainer/, deployed from the `main` branch (repo root).

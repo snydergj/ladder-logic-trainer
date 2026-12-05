@@ -1,4 +1,4 @@
-# Lesson format — how to add a lesson to LADDER//LAB
+# Lesson format — how to add a lesson to Ladder Lab
 
 This is the complete reference for writing a lesson. A run with **no other context** should be able to add Lesson N by reading this file, `PLAN.md` (what to teach) and `lessons/lesson-01.js` (a full working example).
 
@@ -27,6 +27,19 @@ No build step. Everything is plain JS loaded by `index.html`; lesson files are i
 * Generic, vendor-neutral content only. No employer-, site- or customer-specific examples. Mention vendor names only as “some brands call this …”.
 * Safety honesty: when a topic touches safety (stops, e-stops, guards), say that real safety functions use certified hardware, not just PLC logic.
 
+## 1a. Shared style-guide rules (v1.1, `/workspace/training-coordinator/style-guide.md`) — these win over anything above
+
+* **Course name:** “Ladder Lab” in every user-facing place (title, header, README, lesson text). Do not use the old all-caps lockup. The repo name `ladder-logic-trainer` stays until the coordinated rename.
+* **Quiz:** exactly **8 questions, 7 to pass** (section 6).
+* **Tag names:** `START_PB`, `STOP_PB`, `ESTOP_PB` for the standard pushbuttons — never bare `START`, `STOP` or `ESTOP` as a program or widget tag. Other suffixes: `_SW` switch, `_LS` limit switch, `_EYE` photo-eye, `_PROX` proximity, `_LAMP`, `_HORN`, `_SOL`, `_MTR`, `_OL`, `_LVL`, `_TMR`, `_CNT`. `UPPER_SNAKE_CASE`, at most 24 characters. The tag names the function, not the NO/NC state.
+* **Colour:** red means stop, fault, alarm, fail or E-stop **only**. Pushbuttons are red only when they are STOP-type (the widget decides from the tag/label); a “Don’t” card, an open contact or a delete button is not red. Amber = caution and +V; cyan = links, info and 0 V; green = ON / pass.
+* **Instruction slides** carry a short “Some brands call this …” note with the IEC 61131-3 name (XIC → normally open contact, XIO → normally closed contact, OTE → coil, TON/TOF → on-/off-delay timer, RTO → retentive timer, CTU/CTD → up-/down-counter, ONS → rising-edge / one-shot). Put it in the slide’s `note`.
+* **Calculators:** if a slide, example or quiz question needs a calculation, embed the shared calculator next to it: slide widget `{ type: 'calc', calc: 'timer-preset' }` (see 5.8). Do not write one-off calculators.
+* **Field notes:** a short real-world aside goes in the slide’s `fieldNote` (5.9), not in the lead.
+* **Touch (iPad / iPhone) rules for widgets:** write to the DOM only when a value changed (use `setText` / `setHTML` / `setData` in `widgets.js`); never run a timer that rewrites a control the learner may be tapping; no `preventDefault` or `stopPropagation` on `pointerdown` (use `touch-action` in CSS instead); no CSS `zoom` (use `transform: scale` and size the box); tap targets at least 44 px on touch; keep controls from moving between taps (reserve space for text that changes). `tests/verify.js` has a touch regression test for the STOP wiring slide and an idle-churn check on every slide.
+* **Links:** never link to a raw-file proxy, CDN or other mirror of the repo. Use relative links or `https://snydergj.github.io/<repo>/...` (Ladder: `ladder-logic-trainer`, Cabinet: `control-cabinet-trainer`, Automation: `automation-lab`).
+* **See also** (end of lesson, recap slide): up to three links in the order Program it (Ladder), Wire it (Cabinet Lab), Pick or understand the device (Automation Lab).
+
 ## 2. The lesson file
 
 ```js
@@ -40,7 +53,7 @@ LadderLessons.register({
   objectives: ['…', '…', '…'],            // ≥ 3, learner-facing ("Explain why…", "Use XIO to…")
   terms: ['xio', 'nc', 'truth-table'],    // glossary ids this lesson TEACHES (each must list N in glossary.js `lessons`)
   slides: [ /* §3 */ ],
-  quiz: { questions: [ /* §6, 5–8 items */ ] },
+  quiz: { questions: [ /* §6, exactly 8 items */ ] },
   build: { /* §7 */ }                     // or null if the lesson has no build exercise
 });
 ```
@@ -119,7 +132,8 @@ Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `TON:Tn:<preset>`, bran
   rungs: [ … ],                                         // §5.1
   inputs:  [{ tag: 'START_PB', label: 'START', device: 'pb', wiring: 'NO', color: 'green' }],
            // device: 'pb' (momentary, press-and-hold) | 'switch' (maintained toggle)
-           // wiring: 'NO' (bit = 1 while actuated) | 'NC' (bit = 1 at rest, 0 while actuated); color: green|red
+           // wiring: 'NO' (bit = 1 while actuated) | 'NC' (bit = 1 at rest, 0 while actuated); color: green|red (red only for STOP-type buttons)
+           // switch words: onText / offText, e.g. an NC guard switch { device:'switch', wiring:'NC', onText:'OPEN', offText:'CLOSED' }
   outputs: [{ tag: 'LAMP', label: 'Lamp', show: 'lamp', color: 'green' }],   // show: lamp | motor | horn; color: green|red|amber
   flip: true,               // true = every contact can be tapped to flip XIC ⇄ XIO; or ['START_PB'] to limit
   runSwitch: true,          // show a PLC RUN/STOP switch (default: always RUN)
@@ -129,6 +143,8 @@ Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `TON:Tn:<preset>`, bran
   challenge: { text: 'Light the lamp.', expect: { LAMP: true }, flipped: false, running: true, doneText: 'Nice!' }
 }
 ```
+
+Several rungs are fine (Lesson 1 slide 12 has a NO START button on rung 1 and an NC guard switch on rung 2); `flip: true` makes every contact flippable.
 
 `challenge` turns ✅ (and stays done) the first time **all** given conditions hold: `expect` bits, `flipped: true` (learner flipped a contact), `running: true/false` (PLC switch). Use challenges generously — they turn reading into doing.
 
@@ -179,13 +195,19 @@ Two live mini-circuits side by side, each with a field-wiring view (STOP pushbut
 
 Test hooks: `.wgt-stopcmp[data-mismatch]`, `.wside[data-kind="nc-xic"|"no-xio"|"mismatch"][data-bit][data-out][data-broken][data-pressed][data-hazard]`, `[data-act="cut"]`, `[data-act="mismatch"]`. Challenge option `cutBoth: true` completes when both main sides have been cut. Reuse this widget (or link to `#lesson/1/s/stop-wiring`) in Lesson 2 and Lesson 6 rather than rebuilding the comparison.
 
+### 5.8 `calc` — embedded shared calculator
+`{ type: 'calc', calc: 'timer-preset' }` mounts a card from `calculators.js` (same ids, class names `.calc`, `.calc-result`, `.calc-invalid` and `data-calc="<id>"` as the other Labs). Only `timer-preset` exists so far (time base, wait time ⇄ preset counts, `T1.PRE` / `T1.ACC` read-out). To add `ohms`, `loop-scale`, `fla` or `vdrop`, register one factory in `calculators.js`; no other file changes. The simulator’s timer “PRE and ACC” learn card embeds it. Red is used only for invalid input.
+
+### 5.9 `fieldNote` — a short “Field note” callout (slide key, not a widget)
+`fieldNote: { title: 'Field note: …', html: '<p>…</p><ul><li>…</li></ul>', link: { href, text } }` renders a cyan callout under the slide’s cards (after the widget on phones). `html` takes the same `[[glossary links]]`. `link` opens in a new tab; use it to point at another Lab for detail. Lesson 1’s “Outputs” slide uses it for protecting I/O (flyback diodes, RC snubbers, MOVs, decoupling capacitors).
+
 ### 5.7 Symbol keys (`slide.symbol`, glossary `symbol`, quiz `symbol`)
 
 `XIC XIO OTE OTL OTU TON TOF RTO CTU CTD RES ONS EQU GRT LES BRANCH RAILS RUNG PB_NO PB_NC SW_NO SW_NC LAMP MOTOR HORN` — drawn by `LadderSymbols.svg(key)` in `glossary-ui.js`. Add a new key there (a small SVG drawing function) if a lesson needs one.
 
-## 6. Quiz (`quiz.questions`, 5–8 items, pass = 80 %)
+## 6. Quiz (`quiz.questions`: exactly 8 items, 7 to pass)
 
-Pass mark is `ceil(80 % × count)`: 5 → 4, 6 → 5, 7 → 6, 8 → 7. Question order and answer order are shuffled on every attempt. Failing offers “← Back to the slides” and “Retry”. Passing unlocks the build step.
+**Style guide v1.1 rule: exactly 8 questions, 7 correct to pass** (no percentage; `quiz.js` has `QUIZ_LENGTH = 8`, `PASS_MARK = 7`). Mix recall, “what happens if” and troubleshooting questions, and give every option a reason (`explain`). Question order and answer order are shuffled on every attempt. Failing offers “← Back to the slides” and “Retry”. Passing unlocks the build step.
 
 ```js
 { type: 'mcq', prompt: 'What does <b>PLC</b> stand for?', answer: 'Programmable Logic Controller',
@@ -269,7 +291,7 @@ The build opens the simulator in **lesson mode** (`#lesson/N/build`): lesson bar
 ## 9. Manifest entry (`lessons/manifest.js`)
 
 ```js
-{ n: 2, id: 'lesson-02', date: '2026-12-04', status: 'ready', file: 'lessons/lesson-02.js', build: 'l2-stopped-lamp',
+{ n: 2, id: 'lesson-02', date: '2026-12-06', status: 'ready', file: 'lessons/lesson-02.js', build: 'l2-stopped-lamp',
   title: 'Normally closed devices & the XIO contact', summary: 'One line shown before the lesson is ready.' }
 ```
 
@@ -280,7 +302,7 @@ The build opens the simulator in **lesson mode** (`#lesson/N/build`): lesson bar
 `node tests/verify.js` (headless Chrome via `playwright-core`; `CHROME=/path` to override; `APP_URL=https://…` to test a deployed copy). It must end with `ALL VERIFICATION CHECKS PASSED` and **no console errors**.
 
 **Generic per-lesson checks — automatic.** `tests/lesson-checks.js` runs for every manifest entry with `status: 'ready'`:
-manifest matches · ≥ 6 slides with unique ids, `title` and `short` · every concept/symbol slide has lead, usedFor, analogy, dos, donts (≥ 4 such slides) · ≥ 70 % of slides have a known widget · every `[[link]]` resolves · every `terms` id exists and lists this lesson · ≥ 3 objectives · 5–8 quiz questions · build scenario registered, its `solution` passes all required checks and `broken` fails one · every slide renders in the browser with the right counter and its widget, no red links · quiz: `need−1` right fails, `need` right passes, progress saved.
+manifest matches · ≥ 6 slides with unique ids, `title` and `short` · every concept/symbol slide has lead, usedFor, analogy, dos, donts (≥ 4 such slides) · ≥ 70 % of slides have a known widget · every `[[link]]` resolves · every `terms` id exists and lists this lesson · ≥ 3 objectives · exactly 8 quiz questions · build scenario registered, its `solution` passes all required checks and `broken` fails one · every slide renders in the browser with the right counter and its widget, no red links · quiz: `need−1` right fails, `need` right passes, progress saved.
 
 **Lesson-specific checks — add one file per lesson:** `tests/lessons/lesson-NN.test.js`. It runs right after the generic checks (so the quiz is already passed and the build step is unlocked). Template:
 
