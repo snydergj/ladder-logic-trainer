@@ -1,4 +1,4 @@
-/* LADDER//LAB — Learn step: infographic-style reading page.
+/* Ladder Lab — Learn step: infographic-style reading page.
    Figures are drawn as SVG with the same look as the editor (bars, coils, green power flow).
    Exposes window.LadderLearn.build(scenarioId) -> DOM node. No dependencies. */
 (function () {
@@ -209,7 +209,7 @@ const TIMER = [
   { id: 'ton', fig: 'ton', title: 'TON — Timer On-Delay', short: '',
     text: 'A <b>TON</b> waits before turning something on. While its rung is <b>true</b> it counts up. When the count reaches the preset it is <b>done</b>. If the rung goes false at any point, the timer <b>resets to zero</b>. A timer is an <i>output</i> instruction: it sits at the right end of the rung like a coil.',
     analogy: 'An egg timer that resets to zero the moment you pick it up: it only counts while you leave it alone.' },
-  { id: 'preacc', fig: null, title: 'PRE and ACC', short: '',
+  { id: 'preacc', fig: null, title: 'PRE and ACC', short: '', widget: { type: 'calc', calc: 'timer-preset' },
     text: '<b>PRE</b> (preset) is how long to wait — enter it in <b>ms or s</b> (3 s = 3000 ms; check the units on a real PLC!). <b>ACC</b> (accumulated) is how long the timer has counted so far. ACC climbs from 0 up to PRE and then stops at PRE. In the simulator you can watch ACC live on the timer and in Live I/O.',
     analogy: 'PRE is the number you dial on a kitchen timer. ACC is how much time has already ticked away on the dial.' },
   { id: 'bits', fig: null, title: 'EN, TT and DN: three status bits', short: '',

@@ -1,4 +1,4 @@
-/* LADDER//LAB — Pro tips: small, dismissible, random toasts with practical advice.
+/* Ladder Lab — Pro tips: small, dismissible, random toasts with practical advice.
    - fires on triggers (place contact/coil, branch, TON, tag set, PLC run)
    - ~33% chance, >= 25 s cooldown, no repeats per trigger until the whole pool has been shown
    - on/off toggle (persisted by flow.js). Randomness is replaceable/seedable so tests can control it.

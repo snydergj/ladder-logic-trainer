@@ -1,4 +1,4 @@
-/* LADDER//LAB — learning flow glue: Learn › Quiz › Build stepper, quiz gating, progress in localStorage,
+/* Ladder Lab — learning flow glue: Learn › Quiz › Build stepper, quiz gating, progress in localStorage,
    skip link, pro-tips toggle. Loaded last. Exposes window.LadderTrainer.flow / .quiz / .tips / .rand */
 (function () {
 'use strict';
@@ -33,7 +33,7 @@ function renderStepper() {
     b.classList.toggle('locked', locked);
     b.setAttribute('aria-disabled', locked ? 'true' : 'false');
     b.setAttribute('aria-current', k === step ? 'step' : 'false');
-    b.title = locked ? 'Locked: pass the quiz (80%) or use "skip to build"' : '';
+    b.title = locked ? 'Locked: pass the quiz (7 of 8) or use "skip to build"' : '';
   });
   $('#stepper').dataset.step = step;
   const skip = $('#skipBuild'); if (skip) skip.hidden = step === 'build';
@@ -44,14 +44,14 @@ function renderStepper() {
 function setStep(next, opts) {
   const id = curId();
   if (STEPS.indexOf(next) < 0) return false;
-  if (next === 'build' && !unlocked(id)) { C.toast('🔒 Pass the quiz (80%) to unlock the simulator — or use “skip to build”.'); return false; }
+  if (next === 'build' && !unlocked(id)) { C.toast('🔒 Pass the quiz (7 of 8) to unlock the simulator — or use “skip to build”.'); return false; }
   step = next; document.body.dataset.step = next;
   if (step === 'learn' && next !== 'learn' && Learn.stopAll) Learn.stopAll();
   if (next === 'learn') {
     const body = $('#learnBody'); if (Learn.stopAll) Learn.stopAll(); body.replaceChildren(Learn.build(id));
     body.append(h('div', { class: 'learn-cta' },
       h('button', { type: 'button', class: 'btn primary', id: 'toQuiz', onclick: () => { entry(id).learn = true; save(); setStep('quiz'); } }, 'I\'ve read it — take the quiz →'),
-      h('span', { class: 'muted small' }, '8 questions · 80% unlocks the simulator')));
+      h('span', { class: 'muted small' }, '8 questions · 7 correct unlocks the simulator')));
   } else if (next === 'quiz') {
     entry(id).learn = true; save();
     Quiz.start(id, {

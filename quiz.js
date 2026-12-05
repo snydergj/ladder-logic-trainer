@@ -1,10 +1,12 @@
-/* LADDER//LAB — Quiz step. 8 questions per scenario: multiple choice, "which symbol is this", and
+/* Ladder Lab — Quiz step. 8 questions per scenario: multiple choice, "which symbol is this", and
    "will the motor run?" with a tiny rung diagram (answers are computed by the real scan engine).
-   Immediate feedback + explanation. >= 80% passes. Question and answer order are shuffled every attempt.
+   Immediate feedback + explanation. 8 questions, 7 or more correct passes. Question and answer order are shuffled every attempt.
    Exposes window.LadderQuiz. Needs window.LadderCore (app.js) and window.LadderRand (tips.js). */
 (function () {
 'use strict';
-const PASS_RATIO = 0.8;
+/* Style guide v1.1: every quiz is exactly 8 questions and 7 correct answers pass. */
+const QUIZ_LENGTH = 8, PASS_MARK = 7;
+const PASS_RATIO = PASS_MARK / QUIZ_LENGTH;
 let C = null;                       // LadderCore
 const R = () => window.LadderRand;
 const letters = 'ABCD';
@@ -93,7 +95,7 @@ let st = null, root = null, hooks = {}, homeRoot = null;
 const LK = (x) => (window.LadderGlossary ? window.LadderGlossary.linkify(x) : x);
 const meta = () => (BANKS[st.scId] && BANKS[st.scId].meta) || {};
 const total = () => st.qs.length;
-const need = () => Math.ceil(total() * PASS_RATIO - 1e-9);
+const need = () => Math.min(PASS_MARK, total());
 
 function start(scId, o) {
   const prevRoot = root;
@@ -158,7 +160,7 @@ function next() {
   if (st.i < total() - 1) { st.i++; st.answered = false; render(); window.scrollTo(0, 0); return; }
   st.done = true;
   const pct = st.score / total();
-  st.passed = pct >= PASS_RATIO - 1e-9;
+  st.passed = st.score >= need();
   if (hooks.onFinish) hooks.onFinish({ scId: st.scId, score: st.score, total: total(), passed: st.passed, pct });
   render(); window.scrollTo(0, 0);
 }
@@ -169,7 +171,7 @@ function renderResults() {
     el('div', { class: 'qbig' }, st.score + ' / ' + total(), el('small', {}, pct + '%')),
     el('h3', {}, st.passed ? (meta().passTitle || '🎉 Passed — the simulator is unlocked') : 'Not quite there yet'),
     el('p', {}, st.passed ? (meta().passText || 'Nice work. Head to the editor and build the circuit; the tutor will grade it.')
-      : 'You need ' + need() + ' of ' + total() + ' (80%) to ' + (meta().unlockText || 'unlock the simulator') + '. ' + (meta().failText || 'Review the reading, then retry — the questions and answers are reshuffled.')));
+      : 'You need ' + need() + ' of ' + total() + ' to ' + (meta().unlockText || 'unlock the simulator') + '. ' + (meta().failText || 'Review the reading, then retry — the questions and answers are reshuffled.')));
   const actions = el('div', { class: 'qactions' });
   if (st.passed) actions.append(el('button', { type: 'button', class: 'btn primary', id: 'qOpenSim', onclick: () => hooks.onOpenSim && hooks.onOpenSim() }, meta().openLabel || 'Open the simulator →'));
   else actions.append(el('button', { type: 'button', class: 'btn primary', id: 'qReviewBtn', onclick: () => hooks.onReview && hooks.onReview() }, meta().reviewLabel || '← Review the reading'));
@@ -184,7 +186,7 @@ function renderResults() {
 }
 
 window.LadderQuiz = {
-  PASS_RATIO,
+  PASS_RATIO, QUIZ_LENGTH, PASS_MARK,
   init(core, mount) { C = core; root = mount; homeRoot = mount; },
   registerBank(id, items, m) { BANKS[id] = { items, meta: m || {} }; },
   hasBank: (id) => !!BANKS[id],
