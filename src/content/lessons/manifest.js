@@ -7,7 +7,7 @@
 export const LESSON_MANIFEST = [
   { n: 1,  id: 'lesson-01', date: '2026-12-03', status: 'ready',   file: 'lesson-01.js', build: 'l1-lamp',
     title: 'What is a PLC? Your first rung', summary: 'Inputs, outputs, the scan, rails and rungs — one button lights one lamp.' },
-  { n: 2,  id: 'lesson-02', date: '2026-12-06', status: 'planned', file: null, build: null,
+  { n: 2,  id: 'lesson-02', date: '2026-12-06', status: 'ready',   file: 'lesson-02.js', build: 'l2-stopped-lamp',
     title: 'Normally closed devices & the XIO contact', summary: 'Why an NC button reads 1 at rest, and the contact that passes power when a bit is 0.' },
   { n: 3,  id: 'lesson-03', date: '2026-12-07', status: 'planned', file: null, build: null,
     title: 'AND logic: contacts in series', summary: 'Two conditions that must BOTH be true — two-hand start, guard door + start.' },
