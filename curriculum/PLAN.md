@@ -10,7 +10,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 | # | Date | Title | Build exercise | Engine work needed first | Status |
 |---|------|-------|----------------|--------------------------|--------|
 | 1 | 2026-12-03 | What is a PLC? Your first rung | `l1-lamp` — START_PB → LAMP | — | **done** |
-| 2 | 2026-12-06 | Normally closed devices & the XIO contact | `l2-*` — "machine stopped" lamp with XIO | — | planned |
+| 2 | 2026-12-06 | Normally closed devices & the XIO contact | `l2-stopped-lamp` — "machine stopped" lamp with XIO | — | **done** |
 | 3 | 2026-12-07 | AND logic: contacts in series | `l3-*` — guard door AND start → lamp/motor | — | planned |
 | 4 | 2026-12-08 | OR logic: parallel branches | `l4-*` — two stations, either lights the lamp | — | planned |
 | 5 | 2026-12-09 | Start/Stop with a seal-in | **`seal`** (existing scenario 1) | — | planned |
@@ -42,7 +42,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 **Quiz (8, pass 7):** PLC stands for; identify XIC symbol; identify OTE symbol; "will LAMP turn on?" (START_PB = 1); scan order; NO button at rest → bit 0; why NC + XIC for STOP (fail-safe); NO + XIO wire-break is dangerous.
 **Build:** `l1-lamp` — wire XIC START_PB → OTE LAMP. Checks: idle off · press → on · release → off · press again → on. Hints for XIO-instead-of-XIC, no condition, missing coil, untagged part.
 
-## Lesson 2 — Normally closed devices & the XIO contact · 2026-12-06 · planned
+## Lesson 2 — Normally closed devices & the XIO contact · 2026-12-06 · **done**
 **Objectives:** explain why an NC device reads 1 at rest; use XIO to mean “NOT”; read the truth table of XIC vs XIO; apply XIO to a “machine stopped” lamp and other “NOT” uses.
 **New symbols/terms:** XIO (Examine If Open) in full, NC device in full, truth table, NOT logic, “examine on / examine off”, double negative, limit switch (NC).
 **Builds on L1 (do not duplicate):** Lesson 1 already has the live STOP wiring comparison (`stopcmp`: NC+XIC vs NO+XIO, cut-the-wire, mismatch). Open with a short recap of that slide (reuse the widget or link to `#lesson/1/s/stop-wiring`) — do not rebuild the fail-safe / broken-wire comparison here. Then go deeper on XIO itself.
@@ -50,6 +50,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 **Widgets:** reuse `stopcmp` once as a recap; `device` NO vs NC; `ladder` two rungs `XIC:SW → OTE:A` and `XIO:SW → OTE:B` with one switch; `ladder` with `flip:true` and an NC pushbutton input (`wiring:'NC'`); challenge “make LAMP light only while STOP is pressed”.
 **Quiz ideas:** NC button at rest bit; XIO symbol; run-Q: XIO with bit 0; run-Q: XIC on NC button pressed; which pair behaves the same; truth table gap-fill (mcq). Leave the “broken STOP wire / fail-safe” questions to L1 (already there) and L6 (deeper).
 **Build:** `l2-stopped-lamp` — inputs: `RUN_SW` (switch NO); outputs: `STOPPED_LAMP` (red). Lamp on whenever RUN_SW is off (XIO RUN_SW). Checks: idle → lamp on; switch on → off; off again → on.
+**As built (2026-12-06):** 12 slides, widgets on 11: 1 Welcome (finished stopped-lamp rung) · 2 L1 recap (`stopcmp` reused once + link to `#lesson/1/s/stop-wiring`) · 3 NC wiring (`io` with an NC STOP: input LED lit at rest) · 4 Bit = 1 at rest (`device`: NC STOP_PB + NC limit switch END_LS) · 5 XIO contact (symbol slide, IEC note) · 6 XIO + NO (hold-to-pause feeder) · 7 Truth table (two rungs XIC/XIO on one switch + table) · 8 NOT logic / examine on-off (flip-to-fix “empty” lamp on PART_EYE) · 9 Double negative (`flip:true`, NC STOP_PB; challenge: light only while STOP is pressed) · 10 Real use: stopped lamp + conveyor pair · 11 Real use: door-open alarm (NC DOOR_SW, flip-to-fix) · 12 Recap + abbreviation table. Quiz: NC at-rest bit, XIO symbol, run XIO bit 0, run XIC on pressed NC, which pair behaves the same, truth-table gap, pick the NOT contact, “XIO ≠ NC wiring”. New glossary: truth table, NOT logic, examine on/off, double negative, limit switch, alarm, LED, SW, MTR (XIO/NC/NO/XIC/normally now list Lesson 2; “limit switch” moved from the sensor entry’s aka to its own entry). Tests: `tests/lessons/lesson-02.test.cjs` (every widget, idle-churn on all 12 slides, iPad taps, build via UI); `tests/react-port.test.cjs` deep-link list updated (`#lesson/2` now opens the lesson; `#lesson/3` is the planned-lesson redirect case; `#l2-stopped-lamp` added).
 
 ## Lesson 3 — AND logic: contacts in series · 2026-12-07 · planned
 **Objectives:** build series rungs; say “AND” out loud; use an interlock (permissive) such as a guard door; understand order doesn’t matter for the result.

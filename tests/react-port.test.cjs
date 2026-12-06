@@ -115,7 +115,10 @@ module.exports = async function (ctx) {
     ['#seal', (v) => v.view === 'sim' && v.scn === 'seal'],
     ['#horn', (v) => v.view === 'sim' && v.scn === 'horn'],
     ['#l1-lamp', (v) => v.view === 'sim' && v.scn === 'l1-lamp'],
-    ['#lesson/2', (v) => v.view === 'home' && v.hash === '#home'],
+    ['#l2-stopped-lamp', (v) => v.view === 'sim' && v.scn === 'l2-stopped-lamp'],
+    ['#lesson/2', (v) => v.view === 'lesson' && v.slide === '1' && v.id === 'welcome'],   // Lesson 2 is ready since 2026-12-06 (opens even while locked: "peek")
+    ['#lesson/2/s/xio', (v) => v.view === 'lesson' && v.id === 'xio'],
+    ['#lesson/3', (v) => v.view === 'home' && v.hash === '#home'],   // a planned (not ready) lesson still returns home
     ['#nope', (v) => v.view === 'home' && v.hash === '#home'],
   ];
   const badFresh = [];
