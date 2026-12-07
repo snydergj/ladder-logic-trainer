@@ -74,7 +74,7 @@ export const LADDER_GLOSSARY = [
     def: 'An output instruction at the right end of a rung, drawn as ‑( )‑. When power reaches it, it turns its bit ON.' },
 
   /* ---------- ladder instructions (symbols) ---------- */
-  { id: 'xic', term: 'XIC', expand: 'Examine If Closed', aka: ['normally open contact', 'NO contact', 'examine on'], cat: 'symbol', symbol: 'XIC', lessons: [1, 2],
+  { id: 'xic', term: 'XIC', expand: 'Examine If Closed', aka: ['normally open contact', 'NO contact', 'examine on'], cat: 'symbol', symbol: 'XIC', lessons: [1, 2, 3],
     def: 'The basic contact ‑| |‑. It passes power when its bit is 1 (ON). Think: “Is this thing ON? If yes, let power through.”',
     more: 'Tied to a normally-open pushbutton, it passes power only while the button is pressed.' },
   { id: 'xio', term: 'XIO', expand: 'Examine If Open', aka: ['normally closed contact', 'NC contact', 'examine off'], cat: 'symbol', symbol: 'XIO', lessons: [1, 2],
@@ -84,8 +84,9 @@ export const LADDER_GLOSSARY = [
     def: 'The basic output coil ‑( )‑. Its bit is 1 while the rung is TRUE and goes back to 0 as soon as the rung is FALSE. It follows the rung, nothing more.' },
   { id: 'branch', term: 'Branch', aka: ['parallel branch', 'parallel', 'OR branch'], cat: 'symbol', symbol: 'BRANCH', lessons: [], planned: 4,
     def: 'A second path drawn under part of a rung. Power can get through the top path OR the bottom path. Branches make OR logic.' },
-  { id: 'series', term: 'Series', aka: ['in series', 'AND logic'], cat: 'concept', lessons: [], planned: 3,
-    def: 'Contacts placed one after another on the same line. Power must get through ALL of them, so series means AND.' },
+  { id: 'series', term: 'Series', aka: ['in series', 'series contacts', 'series rung'], cat: 'concept', lessons: [3],
+    def: 'Contacts placed one after another on the same line. Power must get through ALL of them, so series means AND.',
+    more: 'The order of contacts in series does not change the result. One open contact blocks everything after it.' },
   { id: 'otl', term: 'OTL', expand: 'Output Latch', aka: ['latch coil', 'set coil'], cat: 'symbol', symbol: 'OTL', lessons: [], planned: 7,
     def: 'A coil ‑(L)‑ that turns its bit ON and leaves it ON, even after the rung goes FALSE. Only an OTU (unlatch) turns it back off.' },
   { id: 'otu', term: 'OTU', expand: 'Output Unlatch', aka: ['unlatch coil', 'reset coil'], cat: 'symbol', symbol: 'OTU', lessons: [], planned: 7,
@@ -164,8 +165,9 @@ export const LADDER_GLOSSARY = [
     def: 'A field wire that comes loose or is cut. The PLC input then reads 0 (no current). With NC + XIC that stops the machine — you notice immediately. With NO + XIO the machine can keep running and the button no longer works.' },
   { id: 'double-coil', term: 'Double coil', aka: ['duplicate coil', 'duplicate output'], cat: 'concept', lessons: [], planned: 8,
     def: 'Driving the same output tag from two different rungs. Only the last rung wins, which causes confusing bugs. One output = one coil.' },
-  { id: 'interlock', term: 'Interlock', aka: ['interlocks', 'permissive'], cat: 'concept', lessons: [], planned: 3,
-    def: 'A condition that must be OK before something is allowed to run, e.g. “guard door closed” in series with the motor rung.' },
+  { id: 'interlock', term: 'Interlock', aka: ['interlocks', 'interlocked'], cat: 'concept', lessons: [3],
+    def: 'A condition that must be OK before something is allowed to run, e.g. “guard door closed” in series with the motor rung.',
+    more: 'A PLC interlock is for logic and status. An interlock that protects people needs certified safety hardware too.' },
   { id: 'discrete', term: 'Discrete', aka: ['digital', 'discrete I/O'], cat: 'concept', lessons: [1],
     def: 'An ON/OFF signal — just 1 or 0. Buttons and lamps are discrete. (The opposite is analog.)' },
   { id: 'analog', term: 'Analog', aka: ['analogue', 'analog I/O'], cat: 'concept', lessons: [], planned: 16,
@@ -190,7 +192,7 @@ export const LADDER_GLOSSARY = [
     def: 'When a mechanical contact closes it can flicker on and off for a few milliseconds before it settles. A small capacitor or the input filter time (“debounce”) makes the PLC ignore the flicker.' },
 
   /* ---------- Lesson 2: NC devices and XIO ---------- */
-  { id: 'truth-table', term: 'Truth table', aka: ['truth tables'], cat: 'concept', lessons: [2],
+  { id: 'truth-table', term: 'Truth table', aka: ['truth tables'], cat: 'concept', lessons: [2, 3],
     def: 'A small table that lists every possible input value and the result. For one contact: bit 0 or bit 1 → passes or blocks.',
     more: 'XIC passes on 1 and blocks on 0. XIO passes on 0 and blocks on 1.' },
   { id: 'not-logic', term: 'NOT logic', aka: ['NOT', 'logical NOT', 'inverse', 'negation'], cat: 'concept', symbol: 'XIO', lessons: [2],
@@ -210,6 +212,21 @@ export const LADDER_GLOSSARY = [
     def: 'Short for switch in tag names, like RUN_SW or DOOR_SW. Usually a maintained (stays-put) switch.' },
   { id: 'mtr', term: 'MTR', expand: 'Motor', aka: ['_MTR'], cat: 'abbr', lessons: [2],
     def: 'Short for motor in tag names, like RUN_MTR or FEED_MTR.' },
+
+  /* ---------- Lesson 3: AND logic ---------- */
+  { id: 'and-logic', term: 'AND logic', aka: ['AND', 'logical AND', 'AND gate'], cat: 'concept', symbol: 'XIC', lessons: [3],
+    def: 'Doing something only when ALL conditions are true: “IF the door is closed AND START is pressed, THEN run.” In ladder, contacts in series make AND.',
+    more: 'For two inputs the AND truth table has four rows, and the output is 1 in only one of them: 1 AND 1.' },
+  { id: 'permissive', term: 'Permissive', aka: ['permissives', 'ready condition'], cat: 'concept', lessons: [3],
+    def: 'A “must be OK first” condition, such as air pressure OK or guard closed. Permissives sit in series before the button or the output, so every one must be true.' },
+  { id: 'guard-door', term: 'Guard door switch', aka: ['guard door', 'door switch', 'guard switch', 'interlock switch'], cat: 'device', symbol: 'SW_NO', lessons: [3],
+    def: 'A switch that tells the PLC whether a machine guard or door is shut. In this course DOOR_CLOSED = 1 means the door is closed.',
+    more: 'Guards that protect people use certified safety switches (often NC and coded so they are hard to cheat) and a safety relay, not just a PLC input.' },
+  { id: 'two-hand-control', term: 'Two-hand control', aka: ['two-hand', 'two hand control', 'two-hand start'], cat: 'concept', lessons: [3],
+    def: 'A machine start that needs both of the operator’s hands on two buttons, so neither hand is near the danger. The logic idea is a simple AND.',
+    more: 'Real two-hand control uses a certified two-hand control unit that also checks both buttons are pressed at almost the same time and neither is tied down. A plain PLC rung is not enough.' },
+  { id: 'sol', term: 'SOL', expand: 'Solenoid (valve)', aka: ['_SOL', 'solenoid valve'], cat: 'abbr', lessons: [3],
+    def: 'Short for solenoid in tag names, like FILL_SOL. A solenoid is an electric coil that pulls a plunger, often to open or close a valve.' },
 
   { id: 'simulator', term: 'Simulator', aka: ['sim'], cat: 'concept', lessons: [1],
     def: 'This trainer’s pretend PLC and machine. Same ideas as a real PLC, but nothing can get hurt.' }
