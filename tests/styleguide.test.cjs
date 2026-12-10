@@ -21,7 +21,7 @@ module.exports = async function (ctx) {
   const fmtDoc = fs.readFileSync(path.join(root, 'curriculum/LESSON_FORMAT.md'), 'utf8');
   ok(/exactly 8 questions, 7 correct to pass/.test(fmtDoc) && !/5–8 items/.test(fmtDoc) && !/5–8\s+items|§6, 5–8/.test(fmtDoc), 'LESSON_FORMAT.md states 8 questions / 7 to pass');
   const plan = fs.readFileSync(path.join(root, 'curriculum/PLAN.md'), 'utf8');
-  ok(/\| 2 \| 2026-12-06 \|/.test(plan) && /\| 4 \| 2026-12-10 \|/.test(plan) && /\| 20 \| 2026-12-26 \|/.test(plan) && /## Lesson 2 — .* · 2026-12-06/.test(plan) && /## Lesson 20 — .* · 2026-12-26/.test(plan), 'PLAN.md: Lesson 2 on 2026-12-06, Lesson 4 on 2026-12-10 (after the 12-08/09 pause), one per day, Lesson 20 on 2026-12-26');
+  ok(/\| 2 \| 2026-12-06 \|/.test(plan) && /\| 4 \| 2026-12-10 \|/.test(plan) && /\| 5 \| 2026-12-13 \|/.test(plan) && /\| 20 \| 2027-01-27 \|/.test(plan) && /## Lesson 2 — .* · 2026-12-06/.test(plan) && /## Lesson 5 — .* · 2026-12-13/.test(plan) && /## Lesson 20 — .* · 2027-01-27/.test(plan), 'PLAN.md: Lesson 2 on 2026-12-06, Lesson 4 on 2026-12-10, then every 3 days from Lesson 5 (2026-12-13), Lesson 20 on 2027-01-27');
 
   const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   pg.on('console', (m) => { if (m.type() === 'error') errors.push('styleguide: ' + m.text()); });
