@@ -1,10 +1,10 @@
 # Daily run checklist — add the next lesson
 
-Goal: publish exactly **one** new lesson per day (Lesson N on its PLAN.md date), keeping everything else working.
+Goal: publish exactly **one** new lesson per build run. Since 2026-12-10 (Gabe's request, for proofreading time) build runs come every 3 days from Lesson 5 on: Dec 13, 16, 19, 22, 25, 28, 31, then Jan 3, 6, … 27, 2027. Lesson N goes out on its PLAN.md date; keep everything else working.
 Project folder: `/workspace/ladder-trainer` · repo: `snydergj/ladder-logic-trainer` (branch `main`) · live: https://snydergj.github.io/ladder-logic-trainer/
 Stack: **React 19 + Vite 7**, deployed to GitHub Pages by GitHub Actions (`.github/workflows/deploy.yml`). Lessons are plain data files; a daily run never edits React components.
 
-0. **Gate.** Read `curriculum/PORT_STATUS.md`. If it does not contain the line `React port: LIVE and verified`, do **not** build a lesson: defer it, shift the remaining PLAN.md dates (and the manifest dates) by one day, and report why. Otherwise continue.
+0. **Gate.** Read `curriculum/PORT_STATUS.md`. If it does not contain the line `React port: LIVE and verified`, do **not** build a lesson: defer it, shift the remaining PLAN.md dates (and the manifest dates) to the next build days (3 days apart), and report why. Otherwise continue.
 1. **Pick the lesson.** Open `curriculum/PLAN.md`; take the lowest-numbered lesson with status `planned` (normally the one dated today). Read its section and the lesson before it (to build on it, not repeat it).
 2. **Setup (once per box).** `cd /workspace/ladder-trainer && [ -d node_modules ] || npm ci`.
 3. **Engine first (only if PLAN.md says so).** Add the missing instruction(s) to `src/packages/ladder-core/engine.js` (scan engine), the renderer/palette in `src/simulator/simulator.js`, the widget token parser `parseTok` in `src/packages/widgets/widgets.js`; keep old behaviour identical, add engine checks to `tests/verify.cjs`, and document the new token in `LESSON_FORMAT.md §5.1`.

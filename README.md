@@ -7,7 +7,7 @@ A browser-based, OpenPLC-style ladder simulator with an auto-grading "tutor". Wi
 All scenarios are generic teaching examples (nothing vendor- or employer-specific).
 
 ## Lessons (new): interactive slide decks › quiz › build
-The app now opens on a **lesson list** — a 20-lesson beginner course (one new lesson per day, 2026-12-03 → 2026-12-24; plan in `curriculum/PLAN.md`).
+The app now opens on a **lesson list** — a 20-lesson beginner course (Lessons 1–4 came one per day, 2026-12-03 → 2026-12-10; from Lesson 5 lessons come every 3 days, Lesson 5 on 2026-12-13, ending with Lesson 20 on 2027-01-27; plan in `curriculum/PLAN.md`).
 - **Slide decks** — one symbol/idea per slide, in the order a program builds up (PLC → inputs → outputs → scan → power rails → rung → XIC → OTE → first rung …). Each slide: what it is, what it's used for, a real-world analogy, do's and don'ts, abbreviations spelled out. Prev/Next, ←/→ keys, swipe, progress dots, slide counter, a "build-up trail"; works on phones (widget first) and desktop.
 - **Interactive widgets on almost every slide**, all running on the real scan engine: press-and-hold pushbuttons, toggle switches, tap a contact to flip XIC ⇄ XIO, PLC RUN/STOP switch, live power flow, coils, lamps and motors; a field-device view (NO vs NC contacts moving), a big-picture PLC I/O view, a slow-motion scan (READ → SOLVE → WRITE) with step mode, and a side-by-side STOP wiring comparison (NC+XIC vs NO+XIO with a “cut the wire” toggle — also on the seal-in learn page). Small "🎯 challenges" turn reading into doing.
 - **Glossary** — `src/content/glossary.js` (77 terms seeded: everything in Lesson 1 and both scenarios, plus common basics). Underlined words in any lesson open a popover (symbol drawing, plain definition, abbreviation expansion, "see Lesson N"). Searchable full page (`#glossary`) and a slide-over panel from the 📖 button anywhere in the app.
@@ -65,7 +65,7 @@ npm run test:live           # the same suite against https://snydergj.github.io/
 ```
 
 ## Limitations
-Lessons 2–20 are planned, not built yet (one per day). One timer (`T1`), TON only (no TOF/RTO/counters/OTL/OTU yet — added as their lessons arrive), flat branches, fixed tag lists per scenario, work-in-progress ladders are not saved (only learning progress is), simplified scan model, quiz pass/skip state is client-side only (so it is a learning aid, not a certificate), touch devices use click-to-place (no drag).
+Lessons 5–20 are planned, not built yet (one every 3 days). One timer (`T1`), TON only (no TOF/RTO/counters/OTL/OTU yet — added as their lessons arrive), flat branches, fixed tag lists per scenario, work-in-progress ladders are not saved (only learning progress is), simplified scan model, quiz pass/skip state is client-side only (so it is a learning aid, not a certificate), touch devices use click-to-place (no drag).
 
 ## Hosting and deploys
 The live site is GitHub Pages at https://snydergj.github.io/ladder-logic-trainer/. `.github/workflows/deploy.yml` runs on every push to `main` (and on demand from the Actions tab): `npm ci` → content tests → `vite build` → `upload-pages-artifact` (dist) → `deploy-pages`. `dist/` is never committed.
