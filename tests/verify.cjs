@@ -473,7 +473,7 @@ const runQuiz = async (pg, rights, shotAt) => {
   const man = await lpg.evaluate(() => window.LadderLessons.manifest().map((m) => ({ n: m.n, status: m.status, date: m.date, build: m.build })));
   const readyNs = man.filter((m) => m.status === 'ready').map((m) => m.n);
   ok(await lpg.evaluate(() => document.body.dataset.view) === 'home', 'app opens on the lesson list (home view)');
-  ok(man.length === 20 && man.every((m, i) => m.n === i + 1) && man[0].date === '2026-12-03' && man[19].date === '2026-12-24' && man[1].date === '2026-12-06', 'manifest lists 20 lessons, dated 2026-12-03, 2026-12-06 … 2026-12-24');
+  ok(man.length === 20 && man.every((m, i) => m.n === i + 1) && man[0].date === '2026-12-03' && man[19].date === '2026-12-26' && man[1].date === '2026-12-06' && man[3].date === '2026-12-10', 'manifest lists 20 lessons, dated 2026-12-03, 2026-12-06 … 2026-12-26 (Lesson 4 on 2026-12-10)');
   ok(man.find((m) => m.n === 5).build === 'seal' && man.find((m) => m.n === 12).build === 'horn', 'existing scenarios mapped: seal-in → Lesson 5, warning horn → Lesson 12');
   ok(JSON.stringify(await lpg.evaluate(() => window.LadderLessons.lessons())) === JSON.stringify(readyNs), 'every "ready" manifest lesson loaded from its file: ' + readyNs.join(', '));
   ok(await lpg.locator('#lessonList > li').count() === 20, 'home shows all 20 lessons');
