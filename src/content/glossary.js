@@ -32,7 +32,7 @@ export const LADDER_GLOSSARY = [
     def: 'The list of rungs you write. The PLC follows it top to bottom, every scan, to decide what the outputs should do.' },
   { id: 'ladder-logic', term: 'Ladder logic', aka: ['ladder', 'ladder diagram', 'LD'], cat: 'concept', lessons: [1],
     def: 'A way of writing PLC programs that looks like an electrical wiring drawing: two side rails with rungs between them, like a ladder. Each rung is one rule.' },
-  { id: 'run-mode', term: 'RUN mode', aka: ['RUN', 'PLC RUN', 'STOP mode', 'PROGRAM mode', 'PLC STOP'], cat: 'concept', lessons: [1],
+  { id: 'run-mode', term: 'RUN mode', aka: ['RUN', 'PLC RUN', 'STOP mode', 'PROGRAM mode', 'PLC STOP'], cat: 'concept', lessons: [1, 5],
     def: 'In RUN the PLC is scanning your program and controlling outputs. In STOP (or PROGRAM) it is not running the program and the outputs are off.' },
 
   /* ---------- data: bits and tags ---------- */
@@ -50,7 +50,7 @@ export const LADDER_GLOSSARY = [
     def: 'A bit that lives only inside the PLC — no wire goes to it. You use it like a note-to-self, e.g. RUN_REQ = “someone asked the conveyor to run”.' },
 
   /* ---------- the scan ---------- */
-  { id: 'scan', term: 'Scan', aka: ['scan cycle', 'program scan'], cat: 'concept', lessons: [1],
+  { id: 'scan', term: 'Scan', aka: ['scan cycle', 'program scan'], cat: 'concept', lessons: [1, 5],
     def: 'The PLC’s endless loop: 1) read all inputs, 2) solve the rungs top to bottom, left to right, 3) write all outputs. Then repeat.' },
   { id: 'scan-time', term: 'Scan time', cat: 'concept', lessons: [1],
     def: 'How long one trip around the scan takes — usually a few milliseconds. This trainer uses 50 ms so you can see it.' },
@@ -74,18 +74,18 @@ export const LADDER_GLOSSARY = [
     def: 'An output instruction at the right end of a rung, drawn as ‑( )‑. When power reaches it, it turns its bit ON.' },
 
   /* ---------- ladder instructions (symbols) ---------- */
-  { id: 'xic', term: 'XIC', expand: 'Examine If Closed', aka: ['normally open contact', 'NO contact', 'examine on'], cat: 'symbol', symbol: 'XIC', lessons: [1, 2, 3],
+  { id: 'xic', term: 'XIC', expand: 'Examine If Closed', aka: ['normally open contact', 'NO contact', 'examine on'], cat: 'symbol', symbol: 'XIC', lessons: [1, 2, 3, 5],
     def: 'The basic contact ‑| |‑. It passes power when its bit is 1 (ON). Think: “Is this thing ON? If yes, let power through.”',
     more: 'Tied to a normally-open pushbutton, it passes power only while the button is pressed.' },
-  { id: 'xio', term: 'XIO', expand: 'Examine If Open', aka: ['normally closed contact', 'NC contact', 'examine off'], cat: 'symbol', symbol: 'XIO', lessons: [1, 2],
+  { id: 'xio', term: 'XIO', expand: 'Examine If Open', aka: ['normally closed contact', 'NC contact', 'examine off'], cat: 'symbol', symbol: 'XIO', lessons: [1, 2, 5],
     def: 'The contact with a slash ‑|/|‑. The opposite of XIC: it passes power when its bit is 0 (OFF). Think: “Is this thing OFF? If yes, let power through.”',
     more: 'Read it as NOT: “IF NOT RUN_SW, THEN …”. XIO is about the bit in the program, not the wiring: it works with NO and NC devices alike.' },
-  { id: 'ote', term: 'OTE', expand: 'Output Energize', aka: ['output coil', 'output energize'], cat: 'symbol', symbol: 'OTE', lessons: [1],
+  { id: 'ote', term: 'OTE', expand: 'Output Energize', aka: ['output coil', 'output energize'], cat: 'symbol', symbol: 'OTE', lessons: [1, 5],
     def: 'The basic output coil ‑( )‑. Its bit is 1 while the rung is TRUE and goes back to 0 as soon as the rung is FALSE. It follows the rung, nothing more.' },
-  { id: 'branch', term: 'Branch', aka: ['parallel branch', 'OR branch', 'branches'], cat: 'symbol', symbol: 'BRANCH', lessons: [4],
+  { id: 'branch', term: 'Branch', aka: ['parallel branch', 'OR branch', 'branches'], cat: 'symbol', symbol: 'BRANCH', lessons: [4, 5],
     def: 'A second path drawn under part of a rung. Power can get through the top path OR the bottom path. Branches make OR logic.',
     more: 'Every path needs at least one contact. Contacts in series before the branch guard every path; a contact inside one path guards only that path.' },
-  { id: 'series', term: 'Series', aka: ['in series', 'series contacts', 'series rung'], cat: 'concept', lessons: [3],
+  { id: 'series', term: 'Series', aka: ['in series', 'series contacts', 'series rung'], cat: 'concept', lessons: [3, 5],
     def: 'Contacts placed one after another on the same line. Power must get through ALL of them, so series means AND.',
     more: 'The order of contacts in series does not change the result. One open contact blocks everything after it.' },
   { id: 'otl', term: 'OTL', expand: 'Output Latch', aka: ['latch coil', 'set coil'], cat: 'symbol', symbol: 'OTL', lessons: [], planned: 7,
@@ -122,16 +122,16 @@ export const LADDER_GLOSSARY = [
     def: 'Timer/counter bit that turns ON when ACC reaches PRE — “the time is up” or “we hit the count”.' },
 
   /* ---------- field devices ---------- */
-  { id: 'pb', term: 'PB', expand: 'PushButton', aka: ['pushbutton', 'push button', 'pushbuttons'], cat: 'abbr', symbol: 'PB_NO', lessons: [1],
+  { id: 'pb', term: 'PB', expand: 'PushButton', aka: ['pushbutton', 'push button', 'pushbuttons'], cat: 'abbr', symbol: 'PB_NO', lessons: [1, 5],
     def: 'A button you press with your finger. Most are momentary: they spring back when you let go. Tag names often end in _PB, like START_PB.' },
-  { id: 'momentary', term: 'Momentary', aka: ['momentary button', 'spring return'], cat: 'device', lessons: [1],
+  { id: 'momentary', term: 'Momentary', aka: ['momentary button', 'spring return'], cat: 'device', lessons: [1, 5],
     def: 'A device that only changes while you hold it, then springs back — like a doorbell button.' },
   { id: 'maintained', term: 'Maintained', aka: ['selector switch', 'toggle switch', 'switch'], cat: 'device', symbol: 'SW_NO', lessons: [1],
     def: 'A device that stays where you put it, like a light switch or a selector switch. Flip it ON and it stays ON.' },
   { id: 'no', term: 'NO', expand: 'Normally Open', aka: ['normally open', 'N.O.'], cat: 'abbr', symbol: 'PB_NO', lessons: [1, 2],
     def: 'A device whose contacts are OPEN (no current) when nobody touches it. Press it and they close. A START button is usually NO.',
     more: '“Normally” means “at rest — not pressed, not triggered”.' },
-  { id: 'nc', term: 'NC', expand: 'Normally Closed', aka: ['normally closed', 'N.C.'], cat: 'abbr', symbol: 'PB_NC', lessons: [1, 2],
+  { id: 'nc', term: 'NC', expand: 'Normally Closed', aka: ['normally closed', 'N.C.'], cat: 'abbr', symbol: 'PB_NC', lessons: [1, 2, 5],
     def: 'A device whose contacts are CLOSED (current flows) when nobody touches it. Press it and they open. A STOP button is usually NC.',
     more: 'So at rest an NC device’s input bit is 1 (current flows), and pressing it makes the bit 0. That surprises everyone at first.' },
   { id: 'normally', term: '“Normally”', aka: ['normal state', 'at rest', 'shelf state'], cat: 'concept', lessons: [1, 2],
@@ -140,7 +140,7 @@ export const LADDER_GLOSSARY = [
     def: 'A small panel light that shows a status, e.g. green = running. In ladder it is just an output bit.' },
   { id: 'motor', term: 'Motor', aka: ['motors'], cat: 'device', symbol: 'MOTOR', lessons: [1],
     def: 'Turns electricity into motion (spins a conveyor, pump or fan). A PLC output usually switches a contactor that powers the motor.' },
-  { id: 'contactor', term: 'Contactor', aka: ['motor starter', 'starter'], cat: 'device', lessons: [], planned: 5,
+  { id: 'contactor', term: 'Contactor', aka: ['motor starter', 'starter', 'contactors'], cat: 'device', lessons: [5],
     def: 'A heavy-duty electrically operated switch. The PLC’s small output energizes the contactor coil, and the contactor switches the big motor power.' },
   { id: 'ol', term: 'OL', expand: 'Overload (relay)', aka: ['overload', 'overload relay'], cat: 'abbr', lessons: [], planned: 6,
     def: 'A protective device that trips if a motor draws too much current for too long. Its contact is usually NC: 1 = healthy, 0 = tripped.' },
@@ -148,17 +148,17 @@ export const LADDER_GLOSSARY = [
     def: 'An input device that detects something automatically — a part, a level, a position — without a person pressing it.' },
   { id: 'horn', term: 'Horn', aka: ['warning horn', 'beacon', 'stack light'], cat: 'device', symbol: 'HORN', lessons: [], planned: 12,
     def: 'An output that warns people. A start-up horn sounds for a few seconds before a machine moves.' },
-  { id: 'e-stop', term: 'E-stop', expand: 'Emergency stop', aka: ['estop', 'emergency stop'], cat: 'abbr', lessons: [1], planned: 6,
+  { id: 'e-stop', term: 'E-stop', expand: 'Emergency stop', aka: ['estop', 'emergency stop'], cat: 'abbr', lessons: [1, 5], planned: 6,
     def: 'The big red mushroom button. Real e-stops are wired to cut power through safety hardware, not just through the PLC program.' },
-  { id: 'safety-relay', term: 'Safety relay', aka: ['safety relays', 'safety circuit', 'safety PLC', 'hardwired safety'], cat: 'device', lessons: [1], planned: 6,
+  { id: 'safety-relay', term: 'Safety relay', aka: ['safety relays', 'safety circuit', 'safety PLC', 'hardwired safety'], cat: 'device', lessons: [1, 5], planned: 6,
     def: 'Certified hardware that cuts power when an E-stop or guard opens. Real emergency stops go through a safety relay (or a safety PLC), not just a normal PLC input and a rung.' },
 
   /* ---------- circuit ideas used by the scenarios ---------- */
   { id: 'energized', term: 'Energized', aka: ['de-energized', 'energize', 'energise'], cat: 'concept', lessons: [1],
     def: 'Energized = has power = ON. De-energized = no power = OFF. “Output energize” (OTE) means “turn this output on”.' },
-  { id: 'seal-in', term: 'Seal-in', aka: ['seal in', 'holding contact', 'self-holding'], cat: 'concept', lessons: [], planned: 5,
+  { id: 'seal-in', term: 'Seal-in', aka: ['seal in', 'holding contact', 'self-holding', 'seal contact', 'seal-in contact'], cat: 'concept', lessons: [5],
     def: 'A trick that keeps an output ON after a momentary START button is released: a contact of the output itself is placed in parallel with START, so the output “holds itself in”.' },
-  { id: 'latch', term: 'Latch', aka: ['latching', 'latched'], cat: 'concept', lessons: [], planned: 7,
+  { id: 'latch', term: 'Latch', aka: ['latching', 'latched'], cat: 'concept', lessons: [5], planned: 7,
     def: 'Anything that stays ON after the thing that turned it on goes away — a seal-in rung or an OTL coil.' },
   { id: 'fail-safe', term: 'Fail-safe', aka: ['failsafe'], cat: 'concept', lessons: [1], planned: 6,
     def: 'Designing so that a failure (a broken wire, lost power) leads to the SAFE state. Example: STOP buttons are wired NC and programmed with XIC, so a broken wire makes the bit 0 and stops the machine.' },
@@ -246,6 +246,15 @@ export const LADDER_GLOSSARY = [
     def: 'A button that lights every pilot lamp at once, so you can check no bulb is burnt out. In ladder it is an extra path (OR) on each lamp’s rung.' },
   { id: 'nested-branch', term: 'Nested branch', aka: ['nested branches', 'branch inside a branch'], cat: 'concept', lessons: [4],
     def: 'A branch drawn inside one path of another branch. Real PLCs allow it, but it is hard to read. This simulator keeps branches flat (one level).' },
+
+  /* ---------- Lesson 5: start/stop with a seal-in ---------- */
+  { id: 'stop-wins', term: 'STOP wins', aka: ['stop-dominant', 'stop dominant', 'STOP dominant'], cat: 'concept', lessons: [5],
+    def: 'A design rule: the STOP button must beat START, even if both are pressed together. In ladder, STOP goes in series with the whole START/seal-in network, so nothing can get past it while it is pressed.' },
+  { id: 'auxiliary-contact', term: 'Auxiliary contact', aka: ['aux contact', 'auxiliary contacts', 'aux contacts', 'auxiliary'], cat: 'device', symbol: 'SW_NO', lessons: [5],
+    def: 'A small extra switch contact built into a contactor or relay. It opens and closes together with the main contacts. Before PLCs, an auxiliary contact beside START made the seal-in.',
+    more: 'Auxiliary contacts also tell the PLC whether the contactor really closed, by wiring one back to an input.' },
+  { id: 'power-cycle', term: 'Power cycle', aka: ['power loss', 'power outage', 'power-up', 'restart', 'power-cycled'], cat: 'concept', lessons: [5],
+    def: 'Power going off and coming back on, or the PLC going from STOP to RUN. Bits that were only held by power flowing, like a seal-in, are OFF afterwards.' },
 
   { id: 'simulator', term: 'Simulator', aka: ['sim'], cat: 'concept', lessons: [1],
     def: 'This trainer’s pretend PLC and machine. Same ideas as a real PLC, but nothing can get hurt.' }

@@ -13,7 +13,7 @@ export const LESSON_MANIFEST = [
     title: 'AND logic: contacts in series', summary: 'Two conditions that must BOTH be true — guard door closed AND start pressed.' },
   { n: 4,  id: 'lesson-04', date: '2026-12-10', status: 'ready',   file: 'lesson-04.js', build: 'l4-two-stations',
     title: 'OR logic: parallel branches', summary: 'Either button can do the job — branches, and the empty-branch trap.' },
-  { n: 5,  id: 'lesson-05', date: '2026-12-13', status: 'planned', file: null, build: 'seal',
+  { n: 5,  id: 'lesson-05', date: '2026-12-13', status: 'ready',   file: 'lesson-05.js', build: 'seal',
     title: 'Start/Stop with a seal-in', summary: 'Make a motor keep running after START is released. Build: the seal-in scenario.' },
   { n: 6,  id: 'lesson-06', date: '2026-12-16', status: 'planned', file: null, build: null,
     title: 'Stop buttons, overloads & fail-safe wiring', summary: 'Why STOP is wired NC and examined with XIC; overload protection; e-stops are hardware.' },
