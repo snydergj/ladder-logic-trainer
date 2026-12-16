@@ -15,7 +15,7 @@ export const LESSON_MANIFEST = [
     title: 'OR logic: parallel branches', summary: 'Either button can do the job — branches, and the empty-branch trap.' },
   { n: 5,  id: 'lesson-05', date: '2026-12-13', status: 'ready',   file: 'lesson-05.js', build: 'seal',
     title: 'Start/Stop with a seal-in', summary: 'Make a motor keep running after START is released. Build: the seal-in scenario.' },
-  { n: 6,  id: 'lesson-06', date: '2026-12-16', status: 'planned', file: null, build: null,
+  { n: 6,  id: 'lesson-06', date: '2026-12-16', status: 'ready',   file: 'lesson-06.js', build: 'l6-safe-motor',
     title: 'Stop buttons, overloads & fail-safe wiring', summary: 'Why STOP is wired NC and examined with XIC; overload protection; e-stops are hardware.' },
   { n: 7,  id: 'lesson-07', date: '2026-12-19', status: 'planned', file: null, build: null,
     title: 'Latch & unlatch (OTL / OTU) vs seal-in', summary: 'Outputs that remember — and why seal-ins are often safer after a power loss.' },
