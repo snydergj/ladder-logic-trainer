@@ -14,7 +14,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 | 3 | 2026-12-07 | AND logic: contacts in series | `l3-guarded-start` — guard door AND start → motor | — | **done** |
 | 4 | 2026-12-10 | OR logic: parallel branches | `l4-two-stations` — two stations, either lights the lamp | — | **done** |
 | 5 | 2026-12-13 | Start/Stop with a seal-in | **`seal`** (existing scenario 1) | — | **done** |
-| 6 | 2026-12-16 | Stop buttons, overloads & fail-safe wiring | `l6-*` — STOP + OL + broken-wire test | reuse `stopcmp` widget from L1 | planned |
+| 6 | 2026-12-16 | Stop buttons, overloads & fail-safe wiring | `l6-safe-motor` — START_PB, STOP_PB (NC), MOTOR_OL (NC) → MOTOR with seal-in | reuse `stopcmp` widget from L1 | **done** |
 | 7 | 2026-12-19 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-*` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | planned |
 | 8 | 2026-12-22 | Internal bits, memory & the one-coil rule | `l8-*` — RUN_REQ memory bit drives two outputs | internal-bit rows in dynamic I/O | planned |
 | 9 | 2026-12-25 | Timers I: TON on-delay | `l9-*` — lamp on 3 s after a switch | — (TON exists) | planned |
@@ -80,7 +80,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 **Built (2026-12-13):** 12 slides (goal → problem → idea → holding contact → add STOP → STOP wins → two stop buttons (`STOP_PB` + `ESTOP_PB` in series) → mistake 1 (STOP inside the START path) → mistake 2 (XIO on an NC STOP, flip widget) → contactor / auxiliary contact (io widget + field note) → power loss (PLC RUN/STOP switch; seal-in is off after a restart) → recap), 11 widgets, 8-question quiz (4 `run`, 1 `symbol`, 3 `mcq`), build = existing `seal` scenario (5 required checks). Changes from the outline: added the two-stop-buttons and power-loss slides; the "latch" glossary entry now lists Lesson 5 (still `planned: 7` for OTL/OTU); **`power-cycle` was defined here** (Lesson 7 should reuse it, not redefine it, and add 7 to its `lessons`). `tests/react-port.test.cjs` deep-link case moved: `#lesson/5` is now ready, `#lesson/6` is the planned-lesson-returns-home case.
 
 
-## Lesson 6 — Stop buttons, overloads & fail-safe wiring · 2026-12-16 · planned
+## Lesson 6 — Stop buttons, overloads & fail-safe wiring · 2026-12-16 · **done**
 **Objectives:** apply fail-safe thinking to a start/stop + overload circuit; add an overload (OL) contact in series; explain why a tripped OL must not auto-restart; know that E-stops are hardwired safety, not just PLC logic.
 **New symbols/terms:** OL (overload relay) in full, trip/reset, auto-restart hazard; deeper look at E-stop and safety relays (previewed in L1).
 **Builds on L1 (do not duplicate):** the NC+XIC vs NO+XIO comparison, cut-the-wire demo and “contact matches the bit, not the label” rule already live on Lesson 1’s `stopcmp` slide (also embedded on the seal-in learn page). Reuse that widget or link to `#lesson/1/s/stop-wiring` as a recap — do not rebuild the side-by-side from scratch. Then go deeper.
@@ -88,6 +88,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 **Widgets:** reuse `stopcmp`; `ladder` seal-in + OL switch (`OL` input `wiring:'NC'`, device 'switch' labelled TRIP), with the existing cut-the-wire idea applied to STOP or OL if useful.
 **Quiz:** OL purpose; where OL goes; no auto-restart after reset; e-stop is hardwired. (L1 already asks why NC+XIC and what a broken NO+XIO wire does — don’t repeat those verbatim.)
 **Build:** `l6-safe-motor` — START_PB, STOP_PB (NC), OL (NC) → MOTOR with seal-in. Checks like scenario 1 + OL trip + no restart.
+**Built 2026-12-16 (changes from the outline):** 11 slides (welcome, stop-recap [shared `stopcmp` widget + link to #lesson/1/s/stop-wiring], stop-rung, ol-what, ol-contact, ol-xio mistake, ol-wire [trip = cut wire], no-restart, auto-restart [seal-in vs maintained RUN switch], estop-hardware [two motors, same program bug, hardwired safety relay modelled as a rung], recap). The OL tag is `MOTOR_OL` (style-guide `_OL` suffix) instead of bare `OL`. Build has 8 checks (idle, start, seal, stop, trip, no-restart, blocked, again). New glossary terms: trip, OL reset (`ol-reset`, not `reset`, because `RES` already expands to “Reset”), auto-restart, hardwired; OL, E-stop, safety relay, fail-safe, wire-break now list Lesson 6.
 
 ## Lesson 7 — Latch & unlatch (OTL/OTU) vs seal-in · 2026-12-19 · planned
 **Engine first:** add `OTL`/`OTU` coils (retentive set/reset of a bit) to scan engine, renderer, palette, widget tokens `OTL:TAG`/`OTU:TAG`, tests.

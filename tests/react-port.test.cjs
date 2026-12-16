@@ -126,7 +126,10 @@ module.exports = async function (ctx) {
     ['#lesson/4/s/empty-path', (v) => v.view === 'lesson' && v.id === 'empty-path'],
     ['#lesson/5', (v) => v.view === 'lesson' && v.slide === '1' && v.id === 'welcome'],   // Lesson 5 is ready since 2026-12-13
     ['#lesson/5/s/stop-wins', (v) => v.view === 'lesson' && v.id === 'stop-wins'],
-    ['#lesson/6', (v) => v.view === 'home' && v.hash === '#home'],   // a planned (not ready) lesson still returns home
+    ['#l6-safe-motor', (v) => v.view === 'sim' && v.scn === 'l6-safe-motor'],
+    ['#lesson/6', (v) => v.view === 'lesson' && v.slide === '1' && v.id === 'welcome'],   // Lesson 6 is ready since 2026-12-16
+    ['#lesson/6/s/auto-restart', (v) => v.view === 'lesson' && v.id === 'auto-restart'],
+    ['#lesson/7', (v) => v.view === 'home' && v.hash === '#home'],   // a planned (not ready) lesson still returns home
     ['#nope', (v) => v.view === 'home' && v.hash === '#home'],
   ];
   const badFresh = [];
