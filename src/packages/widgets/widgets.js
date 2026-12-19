@@ -34,13 +34,14 @@ const isStopTag = (tag, label) => /STOP/i.test((tag || '') + ' ' + (label || '')
 
 /* ---------- compact rung spec -> engine program ----------
    rung = { logic: [token | {or: [[token…], [token…]]}], outputs: [token] }
-   token = 'XIC:TAG' | 'XIO:TAG' | 'OTE:TAG' | 'TON:T1:3s' (or ms: 'TON:T1:500') */
+   token = 'XIC:TAG' | 'XIO:TAG' | 'OTE:TAG' | 'OTL:TAG' | 'OTU:TAG' | 'TON:T1:3s' (or ms: 'TON:T1:500') */
 function parseTok(t) {
   const M = C().models;
   if (t && typeof t === 'object' && t.or) return M.mkBranch(t.or.map((path) => path.map(parseTok)));
   const [ins, tag, pre] = String(t).split(':');
   if (ins === 'XIC' || ins === 'XIO') return M.mkContact(ins, tag);
   if (ins === 'OTE') return M.mkCoil(tag);
+  if (ins === 'OTL' || ins === 'OTU') return M.mkLatch(ins, tag);   // Lesson 7: latch / unlatch coils
   if (ins === 'TON') { const s = /s$/.test(pre || ''); return M.mkTimer(tag, parseFloat(pre || '1000'), s ? 's' : 'ms'); }
   throw new Error('widgets: unknown instruction token "' + t + '"');
 }
@@ -53,6 +54,8 @@ function walkContacts(prog, fn) {
   prog.rungs.forEach((r) => r.logic.forEach(visit));
 }
 function coilTags(prog) { const t = []; prog.rungs.forEach((r) => r.outputs.forEach((o) => { if (o.kind === 'coil' && o.tag) t.push(o.tag); })); return t; }
+/* Coil tags that are cleared when the PLC goes to STOP. Bits latched by OTL/OTU are retentive and keep their value (Lesson 7). */
+function clearedCoilTags(prog) { const keep = C().retentiveTags ? C().retentiveTags(prog) : []; return coilTags(prog).filter((t) => !keep.includes(t)); }
 
 /* ---------- shared bits of UI ---------- */
 function holdable(btn, set) {
@@ -165,7 +168,7 @@ function ladderWidget(spec) {
   function tick() {
     inputs.forEach((i) => { bits[i.tag] = i.wiring === 'NC' ? !phys[i.tag] : !!phys[i.tag]; });
     if (st.running) P = core.scanProgram(prog, bits, SCAN);
-    else { P = null; coilTags(prog).forEach((t) => { bits[t] = false; }); }
+    else { P = null; clearedCoilTags(prog).forEach((t) => { bits[t] = false; }); }   // STOP: OTE coils off; OTL/OTU bits stay (retentive)
     core.applyPower(ctx, P);
     setData(el, 'running', st.running ? '1' : '0');
     outs.forEach((o) => o.set(bits[o.dataset.tag]));

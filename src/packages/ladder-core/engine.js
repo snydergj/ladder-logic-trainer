@@ -39,7 +39,9 @@ const SETTLE_SCANS = 4;           // default scans per test step (200 ms)
    rung    = { id, logic:[ node ], outputs:[ coil | timer ] }
    node    = contact {kind:'contact',type:'XIC'|'XIO',tag}
            | branch  {kind:'branch',paths:[{id,nodes:[contact]}]}
-   coil    = {kind:'coil',type:'OTE',tag}
+   coil    = {kind:'coil',type:'OTE'|'OTL'|'OTU',tag}
+           OTL (Output Latch): rung TRUE -> bit 1; rung FALSE -> unchanged.  OTU (Output Unlatch): rung TRUE -> bit 0; rung FALSE -> unchanged.
+           Bits latched by OTL/OTU are RETENTIVE: they keep their value across a PLC STOP -> RUN / power cycle (see retentiveTags).
    timer   = {kind:'timer',type:'TON',tag:'T1',preset:<ms>,unit:'ms'|'s'}
    Timer bits are addressable as contacts: T1.EN  T1.TT  T1.DN (ACC is shown live).
    --------------------------------------------------------------------- */
@@ -47,6 +49,8 @@ let uid = 0;
 const nid = (p) => p + (++uid);
 const mkContact = (type, tag) => ({ id: nid('n'), kind: 'contact', type, tag: tag || '' });
 const mkCoil = (tag) => ({ id: nid('n'), kind: 'coil', type: 'OTE', tag: tag || '' });
+const mkLatch = (type, tag) => ({ id: nid('n'), kind: 'coil', type: type === 'OTU' ? 'OTU' : 'OTL', tag: tag || '' });   // Lesson 7: OTL / OTU
+const isLatch = (c) => c && c.kind === 'coil' && (c.type === 'OTL' || c.type === 'OTU');
 const mkTimer = (tag, preset, unit) => ({ id: nid('n'), kind: 'timer', type: 'TON', tag: tag || '',
   preset: preset == null ? 1000 : (unit === 's' ? preset * 1000 : preset), unit: unit || 's' });
 const mkBranch = (paths) => ({ id: nid('b'), kind: 'branch',
@@ -128,10 +132,30 @@ function scanProgram(program, bits, dt) {
     P.rungs[r.id] = { out };
     for (const c of r.outputs) {
       if (c.kind === 'timer') evalTimer(c, out, bits, dt, P);
+      else if (c.type === 'OTL') { if (c.tag && out) bits[c.tag] = true; P.nodes[c.id] = { in: out, out }; }    // latch: set on TRUE, hold on FALSE
+      else if (c.type === 'OTU') { if (c.tag && out) bits[c.tag] = false; P.nodes[c.id] = { in: out, out }; }   // unlatch: clear on TRUE, hold on FALSE
       else { if (c.tag) bits[c.tag] = out; P.nodes[c.id] = { in: out, out }; }
     }
   }
   return P;
+}
+/* Retentive memory (Lesson 7). A tag is retentive when the program drives it with OTL/OTU and never with a plain OTE.
+   When the PLC goes to STOP (or loses power) every non-retentive coil bit is cleared to 0, but retentive bits keep
+   their value, so they are still 1 when the PLC comes back to RUN. Without any OTL/OTU this returns [] and the
+   old behaviour (everything cleared) is unchanged. */
+function retentiveTags(program) {
+  const latched = new Set(), plain = new Set();
+  for (const r of (program && program.rungs) || []) for (const c of r.outputs) {
+    if (c.kind !== 'coil' || !c.tag) continue;
+    (isLatch(c) ? latched : plain).add(c.tag);
+  }
+  return [...latched].filter((t) => !plain.has(t));
+}
+/* fresh = the bit table of a cleared PLC (newBits()). Returns fresh, with every retentive tag restored from bits. */
+function stopBits(program, bits, fresh) {
+  fresh = fresh || newBits();
+  for (const t of retentiveTags(program)) if (t in bits) fresh[t] = !!bits[t];
+  return fresh;
 }
 function stepPLC(program, bits, phys, n, scn) {
   let P;
@@ -166,7 +190,7 @@ function analyze(program) {
     }
     for (const c of r.outputs) {
       if (c.kind === 'timer') a.timers.push({ tag: c.tag, preset: c.preset, rung: ri });
-      else a.coils.push({ tag: c.tag, rung: ri });
+      else a.coils.push({ tag: c.tag, rung: ri, type: c.type || 'OTE' });
       info.outs.push({ kind: c.kind, tag: c.tag });
       if (!c.tag) a.unassigned++;
     }
@@ -492,7 +516,8 @@ function registerScenario(def) {
     skippedText: 'Optional.',
     lint: (a) => {
       const l = [], seen = {};
-      a.coils.forEach((c) => { if (c.tag) seen[c.tag] = (seen[c.tag] || 0) + 1; });
+      // double coil = two plain OTE coils on one tag. An OTL + OTU pair on the same tag is normal (set / reset), not a double coil.
+      a.coils.forEach((c) => { if (c.tag && (c.type || 'OTE') === 'OTE') seen[c.tag] = (seen[c.tag] || 0) + 1; });
       Object.keys(seen).forEach((t) => { if (seen[t] > 1) l.push('<code>' + t + '</code> is driven by more than one coil ("double coil"). Only the last one evaluated wins.'); });
       return l;
     },
@@ -632,5 +657,5 @@ function gradeSync(program, scId) {
 
 
 export {
-  nid, LLM_CONFIG, TUTOR_SYSTEM_PROMPT, SCAN_MS, SETTLE_SCANS, mkContact, mkCoil, mkTimer, mkBranch, mkRung, emptyProgram, XIC, XIO, serializeProgram, newPhys, EXTRA_BITS, newBits, applyPhys, evalNode, scanProgram, stepPLC, analyze, E, S, code, solutionSeal, brokenSeal, solutionHorn, brokenHorn, SCENARIOS, SCENARIO_ORDER, registerScenario, valText, runChecks, ruleBasedFeedback, getTutorFeedback, gradeSync, WARN_MS
+  nid, LLM_CONFIG, TUTOR_SYSTEM_PROMPT, SCAN_MS, SETTLE_SCANS, mkContact, mkCoil, mkLatch, isLatch, retentiveTags, stopBits, mkTimer, mkBranch, mkRung, emptyProgram, XIC, XIO, serializeProgram, newPhys, EXTRA_BITS, newBits, applyPhys, evalNode, scanProgram, stepPLC, analyze, E, S, code, solutionSeal, brokenSeal, solutionHorn, brokenHorn, SCENARIOS, SCENARIO_ORDER, registerScenario, valText, runChecks, ruleBasedFeedback, getTutorFeedback, gradeSync, WARN_MS
 };

@@ -4,7 +4,7 @@
    CORE.hooks.{tip,onScenario,onGraded,onReady,ownsHash} and CORE.lessonCtx. */
 import {
   nid, LLM_CONFIG, SCAN_MS, SETTLE_SCANS, mkContact, mkCoil, mkTimer, mkBranch, mkRung, emptyProgram, XIC, XIO, serializeProgram,
-  newPhys, newBits, applyPhys, scanProgram, stepPLC, analyze, E, S, solutionSeal, brokenSeal, solutionHorn, brokenHorn,
+  newPhys, newBits, applyPhys, scanProgram, stepPLC, analyze, mkLatch, stopBits, retentiveTags, E, S, solutionSeal, brokenSeal, solutionHorn, brokenHorn,
   SCENARIOS, SCENARIO_ORDER, registerScenario, runChecks, ruleBasedFeedback, getTutorFeedback, gradeSync, engineState
 } from '../packages/ladder-core/engine.js';
 
@@ -42,6 +42,11 @@ function symbolSVG(kind, type) {
     svg.append(s('circle', { cx: 42, cy: 20, r: 13, class: 'lamp-c' }),
       s('line', { x1: 0, y1: 20, x2: 31, y2: 20, class: 'wl' }), s('line', { x1: 53, y1: 20, x2: 84, y2: 20, class: 'wr' }),
       s('path', { d: 'M 35 6 Q 22 20 35 34', class: 'bar' }), s('path', { d: 'M 49 6 Q 62 20 49 34', class: 'bar' }));
+    if (type === 'OTL' || type === 'OTU') {   // Lesson 7: latch ‑(L)‑ / unlatch ‑(U)‑ coil
+      const t = s('text', { x: 42, y: 25, 'text-anchor': 'middle', fill: '#cfe6ff', 'font-size': 13, 'font-weight': 700, 'font-family': 'ui-monospace,monospace', stroke: 'none', class: 'coil-letter' });
+      t.textContent = type === 'OTL' ? 'L' : 'U';
+      svg.append(t);
+    }
   } else if (kind === 'timer') {
     const t = s('text', { x: 42, y: 25, 'text-anchor': 'middle', fill: '#cfe6ff', 'font-size': 13, 'font-weight': 700, 'font-family': 'ui-monospace,monospace', stroke: 'none' });
     t.textContent = 'TON';
@@ -91,12 +96,14 @@ function setArmed(tool) {
 }
 function insertInto(list, idx, area, tool) {
   let trig = 'place_contact';
+  const isOut = (t) => t === 'OTE' || t === 'OTL' || t === 'OTU' || t === 'TON';
+  const outNames = sc().palette.filter(isOut).join(', ');
   if (area === 'out') {
-    if (tool === 'OTE') { list.splice(idx, 0, mkCoil(sc().coilTags.length === 1 ? sc().coilTags[0] : '')); trig = 'place_coil'; }
+    if (tool === 'OTE' || tool === 'OTL' || tool === 'OTU') { list.splice(idx, 0, tool === 'OTE' ? mkCoil(sc().coilTags.length === 1 ? sc().coilTags[0] : '') : mkLatch(tool, sc().coilTags.length === 1 ? sc().coilTags[0] : '')); trig = 'place_coil'; }
     else if (tool === 'TON') { list.splice(idx, 0, mkTimer(sc().timerTags[0] || 'T1', 1000, 'ms')); trig = 'ton'; }
-    else return toast('Only output instructions (OTE' + (sc().palette.includes('TON') ? ', TON' : '') + ') go in the output area at the right end of the rung.');
+    else return toast('Only output instructions (' + (outNames === 'OTE, TON' ? 'OTE, TON' : outNames.replace(/, ([^,]*)$/, ' or $1')) + ') go in the output area at the right end of the rung.');
   } else {
-    if (tool === 'OTE') return toast('Output coils go at the right end of the rung, in the output slot.');
+    if (tool === 'OTE' || tool === 'OTL' || tool === 'OTU') return toast('Output coils go at the right end of the rung, in the output slot.');
     if (tool === 'TON') return toast('Timers are outputs: drop the TON in the output slot at the right end of the rung.');
     if (tool === 'BRANCH') {
       if (area === 'path') return toast('Nested branches aren\'t supported in this prototype — keep it flat.');
@@ -189,8 +196,8 @@ function renderOutput(c, list, idx, ctx) {
     ctx.refs.nodes[c.id] = { el, accEl: acc };
     return el;
   }
-  const svg = symbolSVG('coil');
-  const el = h('div', { class: 'cell coil', 'data-id': c.id }, tagSelect(c, sc().coilTags, ctx), svg, h('div', { class: 'instr' }, 'OTE'));
+  const svg = symbolSVG('coil', c.type);
+  const el = h('div', { class: 'cell coil' + (c.type === 'OTL' || c.type === 'OTU' ? ' latch' : ''), 'data-id': c.id, 'data-type': c.type || 'OTE' }, tagSelect(c, sc().coilTags, ctx), svg, h('div', { class: 'instr' }, c.type || 'OTE'));
   if (!ctx.readonly) el.append(h('button', { class: 'del', type: 'button', title: 'Remove', onclick: del }, '×'));
   ctx.refs.nodes[c.id] = { el };
   return el;
@@ -203,7 +210,8 @@ function renderRung(r, i, prog, ctx) {
   outs.append(orail);
   r.outputs.forEach((c, k) => outs.append(h('div', { class: 'orow' }, renderOutput(c, r.outputs, k, ctx))));
   orail.style.height = Math.max(0, r.outputs.length - 1) * 76 + 'px';
-  const pillText = sc().palette.includes('TON') ? '+ output (OTE / TON)' : '+ output (OTE)';
+  const outsAvail = sc().palette.filter((t) => ['OTE', 'OTL', 'OTU', 'TON'].includes(t));
+  const pillText = outsAvail.length > 1 ? '+ output (' + outsAvail.join(' / ') + ')' : '+ output (OTE)';
   if (!r.outputs.length) {
     const o = h('div', { class: 'outslot' }, ctx.readonly ? null : h('span', { class: 'pill' }, pillText));
     if (!ctx.readonly) bindDrop(o, (tool) => insertInto(r.outputs, 0, 'out', tool));
@@ -363,7 +371,7 @@ function setRunning(on) {
   const m = $('#modeBadge'); m.textContent = on ? 'PLC RUN' : 'PLC STOP'; m.className = 'mode ' + (on ? 'run' : 'stop');
   if (on) { scanTimer = setInterval(scanOnce, SCAN_MS); scanOnce(); }
   else {
-    live.bits = newBits(); lastP = null; applyPhys(live.phys, live.bits);   // PLC in STOP: outputs, memory and timers cleared
+    live.bits = stopBits(program, live.bits, newBits()); lastP = null; applyPhys(live.phys, live.bits);   // PLC in STOP: outputs, memory and timers cleared — except bits latched by OTL/OTU (retentive, Lesson 7)
     if (!replaying) { applyPower(mainCtx, null); updateIO(live.bits, live.phys); }
     $('#scanInfo').textContent = 'Scan —';
   }
@@ -488,6 +496,8 @@ function renderPalette() {
     XIC: ['contact', 'XIC', 'NO contact · examine if closed'],
     XIO: ['contact', 'XIO', 'NC contact · examine if open'],
     OTE: ['coil', 'OTE', 'Output coil'],
+    OTL: ['coil', 'OTL', 'Output latch · sets the bit, it stays ON'],
+    OTU: ['coil', 'OTU', 'Output unlatch · clears the bit'],
     TON: ['timer', 'TON', 'On-delay timer'],
     BRANCH: ['branch', 'Branch', 'Parallel (OR) path']
   };
@@ -595,7 +605,7 @@ export const LadderTrainer = {
   grade: () => { const g = gradeSync(program); return { results: g.results.map((r) => ({ id: r.id, title: r.title, status: r.status, failed: r.failed })), feedback: g.feedback }; },
   gradeProgram: (prog, scId) => { const g = gradeSync(prog, scId); return { results: g.results.map((r) => ({ id: r.id, status: r.status, key: r.failed && r.failed.key })), feedback: g.feedback }; },
   gradeAndShow, getTutorFeedback, ruleBasedFeedback, runChecks, analyze,
-  models: { solutionSeal, brokenSeal, solutionHorn, brokenHorn, mkContact, mkCoil, mkTimer, mkBranch, mkRung },
+  models: { solutionSeal, brokenSeal, solutionHorn, brokenHorn, mkContact, mkCoil, mkLatch, mkTimer, mkBranch, mkRung },
   setRunning, getBits: () => ({ ...live.bits }), registerScenario,
   press: (tag, v) => { live.phys[tag] = v !== false; applyPhys(live.phys, live.bits); updateIO(live.bits, live.phys); }
 };
@@ -603,7 +613,7 @@ export const LadderTrainer = {
 Object.assign(CORE, { $, $$, h, s, symbolSVG, renderRungs, applyPower, scanProgram, newBits, newPhys, applyPhys, stepPLC, SCAN_MS, SCENARIOS, SCENARIO_ORDER, toast, setScenario, getScenario: () => curId,
   registerScenario, runChecks, gradeSync, setRunning, isRunning: () => running, loadProgram: (p) => loadProgram(p), emptyProgram,
   dsl: { S, E, XIC, XIO, mkContact, mkCoil, mkTimer, mkBranch, mkRung },
-  models: { mkContact, mkCoil, mkTimer, mkBranch, mkRung } });
+  models: { mkContact, mkCoil, mkLatch, mkTimer, mkBranch, mkRung }, stopBits, retentiveTags });
 
 
 export { CORE };

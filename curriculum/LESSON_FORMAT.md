@@ -139,11 +139,13 @@ All widgets run on the **real scan engine** (`LadderCore.scanProgram`) every 50 
 rungs: [
   { logic: ['XIC:START_PB', { or: [['XIC:A'], ['XIO:B', 'XIC:C']] }], outputs: ['OTE:LAMP'] },
   { logic: ['XIC:RUN_REQ'], outputs: ['TON:T1:3s'] },   // timer: TON:<tag>:<preset>  ('3s' or ms '500')
+  { logic: ['XIC:HIGH_TEMP'], outputs: ['OTL:ALARM_LAMP'] },          // OTL:<tag>  latch: rung TRUE sets the bit to 1, FALSE leaves it
+  { logic: ['XIC:ACK_PB', 'XIO:HIGH_TEMP'], outputs: ['OTU:ALARM_LAMP'] },  // OTU:<tag>  unlatch: rung TRUE clears the bit to 0, FALSE leaves it
   { logic: ['XIC:T1.DN'], outputs: ['OTE:MOTOR'] }
 ]
 ```
 
-Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `TON:Tn:<preset>`, branch `{ or: [[…], […]] }` (one level, no nesting). Timer bits usable as contacts: `T1.EN`, `T1.TT`, `T1.DN`. An empty `logic: []` = rung with no conditions (always true in RUN). New instructions (OTL, OTU, TOF, RTO, CTU, CTD, RES, ONS, compares) need engine work first — see PLAN.md “Engine work rule”, then add the token to `parseTok` in `src/packages/widgets/widgets.js` and document it here.
+Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `OTL:TAG`, `OTU:TAG`, `TON:Tn:<preset>`, branch `{ or: [[…], […]] }` (one level, no nesting). Timer bits usable as contacts: `T1.EN`, `T1.TT`, `T1.DN`. An empty `logic: []` = rung with no conditions (always true in RUN). New instructions (TOF, RTO, CTU, CTD, RES, ONS, compares) need engine work first — see PLAN.md “Engine work rule”, then add the token to `parseTok` in `src/packages/widgets/widgets.js` and document it here.
 
 ### 5.2 `ladder` — live rung(s)
 
