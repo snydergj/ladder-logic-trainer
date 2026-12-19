@@ -88,9 +88,9 @@ export const LADDER_GLOSSARY = [
   { id: 'series', term: 'Series', aka: ['in series', 'series contacts', 'series rung'], cat: 'concept', lessons: [3, 5],
     def: 'Contacts placed one after another on the same line. Power must get through ALL of them, so series means AND.',
     more: 'The order of contacts in series does not change the result. One open contact blocks everything after it.' },
-  { id: 'otl', term: 'OTL', expand: 'Output Latch', aka: ['latch coil', 'set coil'], cat: 'symbol', symbol: 'OTL', lessons: [], planned: 7,
+  { id: 'otl', term: 'OTL', expand: 'Output Latch', aka: ['latch coil', 'set coil'], cat: 'symbol', symbol: 'OTL', lessons: [7],
     def: 'A coil ‑(L)‑ that turns its bit ON and leaves it ON, even after the rung goes FALSE. Only an OTU (unlatch) turns it back off.' },
-  { id: 'otu', term: 'OTU', expand: 'Output Unlatch', aka: ['unlatch coil', 'reset coil'], cat: 'symbol', symbol: 'OTU', lessons: [], planned: 7,
+  { id: 'otu', term: 'OTU', expand: 'Output Unlatch', aka: ['unlatch coil', 'reset coil'], cat: 'symbol', symbol: 'OTU', lessons: [7],
     def: 'A coil ‑(U)‑ that turns a latched bit OFF when its rung is TRUE. Used together with OTL.' },
   { id: 'ton', term: 'TON', expand: 'Timer On-Delay', aka: ['on-delay timer'], cat: 'symbol', symbol: 'TON', lessons: [], planned: 9,
     def: 'A timer box. While its rung stays TRUE it counts up; when the count reaches the preset, its DN (done) bit turns on. If the rung goes FALSE it resets to 0.' },
@@ -156,9 +156,9 @@ export const LADDER_GLOSSARY = [
   /* ---------- circuit ideas used by the scenarios ---------- */
   { id: 'energized', term: 'Energized', aka: ['de-energized', 'energize', 'energise'], cat: 'concept', lessons: [1],
     def: 'Energized = has power = ON. De-energized = no power = OFF. “Output energize” (OTE) means “turn this output on”.' },
-  { id: 'seal-in', term: 'Seal-in', aka: ['seal in', 'holding contact', 'self-holding', 'seal contact', 'seal-in contact'], cat: 'concept', lessons: [5, 6],
+  { id: 'seal-in', term: 'Seal-in', aka: ['seal in', 'holding contact', 'self-holding', 'seal contact', 'seal-in contact'], cat: 'concept', lessons: [5, 6, 7],
     def: 'A trick that keeps an output ON after a momentary START button is released: a contact of the output itself is placed in parallel with START, so the output “holds itself in”.' },
-  { id: 'latch', term: 'Latch', aka: ['latching', 'latched'], cat: 'concept', lessons: [5], planned: 7,
+  { id: 'latch', term: 'Latch', aka: ['latching', 'latched'], cat: 'concept', lessons: [5, 7],
     def: 'Anything that stays ON after the thing that turned it on goes away — a seal-in rung or an OTL coil.' },
   { id: 'fail-safe', term: 'Fail-safe', aka: ['failsafe'], cat: 'concept', lessons: [1, 6],
     def: 'Designing so that a failure (a broken wire, lost power) leads to the SAFE state. Example: STOP buttons are wired NC and programmed with XIC, so a broken wire makes the bit 0 and stops the machine.' },
@@ -205,7 +205,7 @@ export const LADDER_GLOSSARY = [
     more: 'Not wrong by itself, but easy to misread. Pick the contact from the bit value you want to act on.' },
   { id: 'limit-switch', term: 'Limit switch', aka: ['LS', 'limit switches', 'end-of-travel switch'], cat: 'device', symbol: 'SW_NC', lessons: [2],
     def: 'A switch with a lever or roller that a moving part pushes, for example at the end of a slide’s travel. It can be NO or NC. Tags end in _LS.' },
-  { id: 'alarm', term: 'Alarm', aka: ['alarms', 'warning', 'door-open alarm'], cat: 'concept', lessons: [2],
+  { id: 'alarm', term: 'Alarm', aka: ['alarms', 'warning', 'door-open alarm'], cat: 'concept', lessons: [2, 7],
     def: 'An output (horn, flashing lamp or HMI message) that tells people something is wrong or needs attention, like a door left open.' },
   { id: 'led', term: 'LED', expand: 'Light-Emitting Diode', aka: ['LEDs', 'status light'], cat: 'abbr', lessons: [2],
     def: 'A small electronic light. Each PLC input and output usually has an LED that is lit while the signal is ON.' },
@@ -253,7 +253,7 @@ export const LADDER_GLOSSARY = [
   { id: 'auxiliary-contact', term: 'Auxiliary contact', aka: ['aux contact', 'auxiliary contacts', 'aux contacts', 'auxiliary'], cat: 'device', symbol: 'SW_NO', lessons: [5],
     def: 'A small extra switch contact built into a contactor or relay. It opens and closes together with the main contacts. Before PLCs, an auxiliary contact beside START made the seal-in.',
     more: 'Auxiliary contacts also tell the PLC whether the contactor really closed, by wiring one back to an input.' },
-  { id: 'power-cycle', term: 'Power cycle', aka: ['power loss', 'power outage', 'power-up', 'restart', 'power-cycled'], cat: 'concept', lessons: [5, 6],
+  { id: 'power-cycle', term: 'Power cycle', aka: ['power loss', 'power outage', 'power-up', 'restart', 'power-cycled'], cat: 'concept', lessons: [5, 6, 7],
     def: 'Power going off and coming back on, or the PLC going from STOP to RUN. Bits that were only held by power flowing, like a seal-in, are OFF afterwards.' },
 
   /* ---------- Lesson 6: overloads, trips and hardwired stops ---------- */
@@ -267,6 +267,11 @@ export const LADDER_GLOSSARY = [
     more: 'A seal-in avoids it, because the rung needs a fresh START press. A maintained RUN switch that is left ON does not.' },
   { id: 'hardwired', term: 'Hardwired', aka: ['hard-wired', 'hard wired', 'hardwire'], cat: 'concept', lessons: [6],
     def: 'Connected with real wires and switches, so it works without any software. A hardwired E-stop cuts power even if the PLC program is wrong or the PLC has failed.' },
+
+  { id: 'retentive', term: 'Retentive', aka: ['retentive bit', 'retentive memory', 'retains', 'retained'], cat: 'concept', lessons: [7],
+    def: 'Keeps its value when power goes off or the PLC goes from STOP to RUN. A bit set by OTL is retentive. A plain OTE output is not: it is cleared to 0.' },
+  { id: 'alarm-ack', term: 'Alarm acknowledge', aka: ['acknowledge', 'acknowledged', 'alarm ack', 'ACK', 'acknowledge button'], cat: 'concept', lessons: [7],
+    def: 'A person pressing a button (ACK_PB) to say “I saw the alarm”. In a good design the alarm stays on until the cause is gone AND someone acknowledges it.' },
 
   { id: 'simulator', term: 'Simulator', aka: ['sim'], cat: 'concept', lessons: [1],
     def: 'This trainer’s pretend PLC and machine. Same ideas as a real PLC, but nothing can get hurt.' }
