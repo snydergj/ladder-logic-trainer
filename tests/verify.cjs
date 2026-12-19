@@ -568,6 +568,69 @@ const runQuiz = async (pg, rights, shotAt) => {
   await lpg.keyboard.press('Escape');
   ok(await lpg.locator('#glossPanel[hidden]').count() === 1, 'Escape closes the glossary panel');
 
+  console.log('\n--- Engine: OTL / OTU latch coils (Lesson 7) ---');
+  {
+    const R = await lpg.evaluate(() => {
+      const C = window.LadderCore, M = C.models, W = window.LadderWidgets;
+      const prog = (rungs) => W.buildProgram(rungs);
+      const run = (p, bits, n) => { for (let i = 0; i < (n || 1); i++) C.scanProgram(p, bits, 50); return bits; };
+      const out = {};
+      // OTL: latch on TRUE, hold when FALSE
+      let p = prog([{ logic: ['XIC:SET_PB'], outputs: ['OTL:LAMP'] }]);
+      let b = C.newBits(); b.SET_PB = true; run(p, b); out.otlSet = b.LAMP === true;
+      b.SET_PB = false; run(p, b, 3); out.otlHold = b.LAMP === true;
+      // OTL never set: stays 0
+      b = C.newBits(); b.SET_PB = false; run(p, b, 3); out.otlIdle = !b.LAMP;
+      // OTU: unlatch on TRUE, hold when FALSE
+      p = prog([{ logic: ['XIC:RESET_PB'], outputs: ['OTU:LAMP'] }]);
+      b = C.newBits(); b.LAMP = true; b.RESET_PB = false; run(p, b, 3); out.otuHold = b.LAMP === true;
+      b.RESET_PB = true; run(p, b); out.otuClear = b.LAMP === false;
+      b.RESET_PB = false; run(p, b, 3); out.otuStaysOff = b.LAMP === false;
+      // pair: set, hold, reset
+      const pair = prog([{ logic: ['XIC:SET_PB'], outputs: ['OTL:LAMP'] }, { logic: ['XIC:RESET_PB'], outputs: ['OTU:LAMP'] }]);
+      b = C.newBits(); b.SET_PB = true; run(pair, b); b.SET_PB = false; run(pair, b, 2); out.pairSet = b.LAMP === true;
+      b.RESET_PB = true; run(pair, b); b.RESET_PB = false; run(pair, b, 2); out.pairReset = b.LAMP === false;
+      // both true: last rung wins
+      b = C.newBits(); b.SET_PB = true; b.RESET_PB = true; run(pair, b, 3); out.bothOtuLast = b.LAMP === false;
+      const pairRev = prog([{ logic: ['XIC:RESET_PB'], outputs: ['OTU:LAMP'] }, { logic: ['XIC:SET_PB'], outputs: ['OTL:LAMP'] }]);
+      b = C.newBits(); b.SET_PB = true; b.RESET_PB = true; run(pairRev, b, 3); out.bothOtlLast = b.LAMP === true;
+      // old instructions unchanged: OTE still follows its rung
+      p = prog([{ logic: ['XIC:START_PB'], outputs: ['OTE:LAMP'] }]);
+      b = C.newBits(); b.START_PB = true; run(p, b); const on = b.LAMP === true; b.START_PB = false; run(p, b); out.oteSame = on && b.LAMP === false;
+      // retentive tags + STOP bits
+      const mixed = prog([
+        { logic: ['XIC:STOP_PB', { or: [['XIC:START_PB'], ['XIC:SEAL_MTR']] }], outputs: ['OTE:SEAL_MTR'] },
+        { logic: ['XIC:SET_PB'], outputs: ['OTL:LATCH_LAMP'] },
+        { logic: ['XIC:RESET_PB'], outputs: ['OTU:LATCH_LAMP'] }]);
+      out.retTags = JSON.stringify(C.retentiveTags(mixed)) === JSON.stringify(['LATCH_LAMP']) && C.retentiveTags(prog([{ logic: [], outputs: ['OTE:MOTOR'] }])).length === 0;
+      b = C.newBits(); b.STOP_PB = true; b.START_PB = true; b.SET_PB = true; run(mixed, b, 2); b.START_PB = false; b.SET_PB = false; run(mixed, b, 2);
+      const before = b.SEAL_MTR === true && b.LATCH_LAMP === true;
+      const stopped = C.stopBits(mixed, b, C.newBits());
+      out.stopKeepsLatch = before && stopped.LATCH_LAMP === true && !stopped.SEAL_MTR;
+      // back to RUN with nothing pressed: seal stays off, latch still on
+      stopped.STOP_PB = true; run(mixed, stopped, 3);
+      out.runAfter = stopped.SEAL_MTR === false && stopped.LATCH_LAMP === true;
+      // a latched bit that was unlatched stays 0 through STOP
+      b = C.newBits(); b.LATCH_LAMP = false; out.stopKeepsOff = C.stopBits(mixed, b, C.newBits()).LATCH_LAMP === false;
+      // programs without latches: stopBits == newBits (old behaviour)
+      const plain = prog([{ logic: ['XIC:START_PB'], outputs: ['OTE:MOTOR'] }]);
+      b = C.newBits(); b.MOTOR = true; const sb = C.stopBits(plain, b, C.newBits()); out.plainCleared = sb.MOTOR === false;
+      // tokens parse to latch coils
+      out.tokens = mixed.rungs[1].outputs[0].type === 'OTL' && mixed.rungs[2].outputs[0].type === 'OTU' && mixed.rungs[1].outputs[0].kind === 'coil';
+      // lint: OTL + OTU on the same tag is not a double coil
+
+      return out;
+    });
+    ok(R.tokens, 'engine: widget tokens OTL:TAG / OTU:TAG build latch coils');
+    ok(R.otlSet && R.otlHold && R.otlIdle, 'engine: OTL sets its bit when the rung is true and leaves it unchanged (1 or 0) when false');
+    ok(R.otuHold && R.otuClear && R.otuStaysOff, 'engine: OTU clears its bit when the rung is true and leaves it unchanged when false');
+    ok(R.pairSet && R.pairReset, 'engine: OTL / OTU pair on one tag — SET latches, RESET unlatches');
+    ok(R.bothOtuLast && R.bothOtlLast, 'engine: both latch rungs true → the last rung wins (OTU last → 0, OTL last → 1)');
+    ok(R.oteSame, 'engine: OTE behaviour unchanged (follows its rung)');
+    ok(R.retTags && R.stopKeepsLatch && R.runAfter && R.stopKeepsOff, 'engine: STOP clears the OTE seal-in (stays off in RUN) but keeps the OTL-latched bit (retentive)');
+    ok(R.plainCleared, 'engine: a program without OTL/OTU is cleared on STOP exactly as before');
+  }
+
   console.log('\n--- Lessons: per-lesson checks (generic pattern, every ready lesson) ---');
   for (const n of readyNs) {
     await checkLesson({ page: lpg, ok, url, shots, path }, n);

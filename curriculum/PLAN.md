@@ -15,7 +15,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 | 4 | 2026-12-10 | OR logic: parallel branches | `l4-two-stations` — two stations, either lights the lamp | — | **done** |
 | 5 | 2026-12-13 | Start/Stop with a seal-in | **`seal`** (existing scenario 1) | — | **done** |
 | 6 | 2026-12-16 | Stop buttons, overloads & fail-safe wiring | `l6-safe-motor` — START_PB, STOP_PB (NC), MOTOR_OL (NC) → MOTOR with seal-in | reuse `stopcmp` widget from L1 | **done** |
-| 7 | 2026-12-19 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-*` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | planned |
+| 7 | 2026-12-19 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-alarm` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | **done** |
 | 8 | 2026-12-22 | Internal bits, memory & the one-coil rule | `l8-*` — RUN_REQ memory bit drives two outputs | internal-bit rows in dynamic I/O | planned |
 | 9 | 2026-12-25 | Timers I: TON on-delay | `l9-*` — lamp on 3 s after a switch | — (TON exists) | planned |
 | 10 | 2026-12-28 | Timers II: TOF off-delay | `l10-*` — fan runs 5 s after heater stops | **TOF** in engine | planned |
@@ -90,13 +90,14 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 **Build:** `l6-safe-motor` — START_PB, STOP_PB (NC), OL (NC) → MOTOR with seal-in. Checks like scenario 1 + OL trip + no restart.
 **Built 2026-12-16 (changes from the outline):** 11 slides (welcome, stop-recap [shared `stopcmp` widget + link to #lesson/1/s/stop-wiring], stop-rung, ol-what, ol-contact, ol-xio mistake, ol-wire [trip = cut wire], no-restart, auto-restart [seal-in vs maintained RUN switch], estop-hardware [two motors, same program bug, hardwired safety relay modelled as a rung], recap). The OL tag is `MOTOR_OL` (style-guide `_OL` suffix) instead of bare `OL`. Build has 8 checks (idle, start, seal, stop, trip, no-restart, blocked, again). New glossary terms: trip, OL reset (`ol-reset`, not `reset`, because `RES` already expands to “Reset”), auto-restart, hardwired; OL, E-stop, safety relay, fail-safe, wire-break now list Lesson 6.
 
-## Lesson 7 — Latch & unlatch (OTL/OTU) vs seal-in · 2026-12-19 · planned
+## Lesson 7 — Latch & unlatch (OTL/OTU) vs seal-in · 2026-12-19 · **done**
 **Engine first:** add `OTL`/`OTU` coils (retentive set/reset of a bit) to scan engine, renderer, palette, widget tokens `OTL:TAG`/`OTU:TAG`, tests.
 **Objectives:** use OTL/OTU; compare with a seal-in; understand what happens after a power cycle / PLC STOP→RUN (latched bits stay on).
 **New symbols/terms:** OTL (Output Latch), OTU (Output Unlatch), retentive, power cycle, alarm acknowledge.
 **Slide outline:** recap seal-in → OTL symbol → OTU symbol → set/reset pair → OTL wins? (last rung wins) → power-loss behaviour → when to use which → recap.
 **Widgets:** `ladder` OTL/OTU pair with two buttons; side-by-side seal-in vs latch with a “power cycle” button (ladder `runSwitch`).
 **Build:** `l7-alarm` — HIGH_TEMP switch latches ALARM_LAMP via OTL; ACK_PB unlatches via OTU only if HIGH_TEMP cleared.
+**Built 2026-12-19 (changes from the outline):** 11 slides (welcome [finished alarm to poke], seal-in recap, OTE forgets, OTL symbol, OTU symbol, set/reset pair, last rung wins, power cycle [seal-in motor vs OTL/OTU lamp with one PLC RUN/STOP switch; stacked rungs, like Lesson 6’s two-motor slides], when to use which [latched bit driving a motor restarts by itself after STOP → RUN; safety honesty], alarm acknowledge, recap), 10 widgets, 8-question quiz (3 `run`, 2 `symbol`, 3 `mcq`), build `l7-alarm` with 6 checks (idle, latch, hold, ACK while HIGH, ACK after NORMAL, ACK released). Engine: OTL/OTU coils, retentive bits kept across PLC STOP (`stopBits` / `retentiveTags` in ladder-core; simulator STOP and widget RUN/STOP switch), OTL/OTU in the palette (tap-to-arm and drag), OTL + OTU on one tag is not a double coil. New glossary terms: retentive, alarm acknowledge (`alarm-ack`); OTL, OTU, latch, power-cycle, seal-in, alarm now list Lesson 7. `tests/react-port.test.cjs` deep-link case moved: `#lesson/7` is now ready, `#lesson/8` is the planned-lesson-returns-home case.
 
 ## Lesson 8 — Internal bits, memory & the one-coil rule · 2026-12-22 · planned
 **Objectives:** use internal (memory) bits; name tags well; avoid double coils; read rungs top-down (later rungs see new values).
