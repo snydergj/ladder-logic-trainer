@@ -162,6 +162,7 @@ Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `OTL:TAG`, `OTU:TAG`, `
   startRunning: false,      // initial position of that switch
   showBits: ['START_PB'],   // bit chips under the rung (default: all inputs + outputs; false = none)
   bits: { RUN_REQ: true },  // initial values for tags with no device
+  stepOnly: true,           // zero-timer single-scan mode: adds "Run 1 scan" + "Reset" buttons (scan-order demos)
   challenge: { text: 'Light the lamp.', expect: { LAMP: true }, flipped: false, running: true, doneText: 'Nice!' }
 }
 ```
@@ -223,6 +224,20 @@ Test hooks: `.wgt-stopcmp[data-mismatch]`, `.wside[data-kind="nc-xic"|"no-xio"|"
 ### 5.9 `fieldNote` — a short “Field note” callout (slide key, not a widget)
 `fieldNote: { title: 'Field note: …', html: '<p>…</p><ul><li>…</li></ul>', link: { href, text } }` renders a cyan callout under the slide’s cards (after the widget on phones). `html` takes the same `[[glossary links]]`. `link` opens in a new tab; use it to point at another Lab for detail. Lesson 1’s “Outputs” slide uses it for protecting I/O (flyback diodes, RC snubbers, MOVs, decoupling capacitors).
 
+### 5.8 `choice` — event-driven mini-quiz (e.g. tag naming)
+
+```js
+{ type: 'choice',
+  items: [{ prompt: 'Best tag for a green start button?',
+    options: [
+      { label: 'START_PB', ok: true, why: 'Clear function and _PB suffix.' },
+      { label: 'I:1/0', ok: false, why: 'That is a wire address, not a tag.' }
+    ] }],
+  challenge: { text: 'Pick the best tag for each item.', doneText: 'All right!' } }
+```
+
+Pure button clicks with zero timers (`touch-action: manipulation`). Test hooks: `.wgt-choice[data-solved][data-total]`, `.wch-item[data-idx]`, `.wch-opt[data-ok]`, `.wchal[data-done]`.
+
 ### 5.7 Symbol keys (`slide.symbol`, glossary `symbol`, quiz `symbol`)
 
 `XIC XIO OTE OTL OTU TON TOF RTO CTU CTD RES ONS EQU GRT LES BRANCH RAILS RUNG PB_NO PB_NC SW_NO SW_NC LAMP MOTOR HORN` — drawn by `LadderSymbols.svg(key)` in `glossary-ui.js`. Add a new key there (a small SVG drawing function) if a lesson needs one.
@@ -266,9 +281,10 @@ build: {
     title: 'Lesson 2 · Build: machine-stopped lamp', tab: 'L2 · Stopped lamp',
     palette: ['XIC', 'XIO', 'OTE'],                  // any of XIC XIO OTE TON BRANCH
     io: {
-      inputs:  [{ tag: 'RUN_SW', label: 'RUN', device: 'switch', wiring: 'NO', key: 'r', desc: 'selector switch · 1 when ON' }],
-      outputs: [{ tag: 'STOPPED_LAMP', label: 'Stopped', show: 'lamp', color: 'red', desc: 'red pilot light' }]
-    },                                               // contactTags/coilTags default to these tags (override if needed)
+      inputs:   [{ tag: 'RUN_SW', label: 'RUN', device: 'switch', wiring: 'NO', key: 'r', desc: 'selector switch · 1 when ON' }],
+      internal: [{ tag: 'RUN_REQ', desc: 'internal memory bit', note: 'no wire · inside PLC' }],  // optional: shown in Live I/O only, no plant device
+      outputs:  [{ tag: 'STOPPED_LAMP', label: 'Stopped', show: 'lamp', color: 'red', desc: 'red pilot light' }]
+    },                                               // contactTags/coilTags default to inputs+internal / internal+outputs (override if needed)
     brief: '<p class="goal"><b>Goal:</b> …</p><table class="iotable">…</table>',
     checks: [                                        // behaviour tests, run on a fresh PLC each
       { id: 'idle', title: 'Lamp is ON when the machine is not running',

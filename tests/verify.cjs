@@ -631,6 +631,31 @@ const runQuiz = async (pg, rights, shotAt) => {
     ok(R.plainCleared, 'engine: a program without OTL/OTU is cleared on STOP exactly as before');
   }
 
+  console.log('\n--- Engine: io.internal + double-coil lint (Lesson 8) ---');
+  {
+    const R = await lpg.evaluate(() => {
+      const C = window.LadderCore;
+      const { S, E } = C.dsl;
+      const tmp = C.registerScenario({
+        id: '_tmp-mem-test', title: 'tmp', io: { inputs: [{ tag: 'A_PB', wiring: 'NO' }], internal: [{ tag: 'MEM_FLAG', desc: 'flag' }], outputs: [{ tag: 'OUT_L' }] },
+        checks: [{ id: 'c1', title: 'c1', steps: [S('go', 'go', { A_PB: true }, [E('MEM_FLAG', true), E('OUT_L', true)])] }],
+        solution: [{ logic: ['XIC:A_PB'], outputs: ['OTE:MEM_FLAG'] }, { logic: ['XIC:MEM_FLAG'], outputs: ['OTE:OUT_L'] }]
+      });
+      const okProg = window.LadderWidgets.buildProgram(tmp.solution);
+      const dupProg = window.LadderWidgets.buildProgram([{ logic: ['XIC:A_PB'], outputs: ['OTE:OUT_L'] }, { logic: ['XIC:MEM_FLAG'], outputs: ['OTE:OUT_L'] }]);
+      const gOk = window.LadderTrainer.gradeProgram(okProg, '_tmp-mem-test');
+      const gDup = window.LadderTrainer.gradeProgram(dupProg, '_tmp-mem-test');
+      delete C.SCENARIOS['_tmp-mem-test'];
+      return {
+        hasInternal: tmp.io.internal.length === 1 && tmp.contactTags.includes('MEM_FLAG') && tmp.coilTags.includes('MEM_FLAG'),
+        okPass: gOk.feedback.ok && gOk.feedback.lint.length === 0,
+        dupLint: gDup.feedback.lint.some((x) => /double coil/i.test(x) && /OUT_L/.test(x))
+      };
+    });
+    ok(R.hasInternal && R.okPass, 'engine: registerScenario supports io.internal tags as contacts and coils');
+    ok(R.dupLint, 'engine: default lint flags duplicate OTE coils (double coil)');
+  }
+
   console.log('\n--- Lessons: per-lesson checks (generic pattern, every ready lesson) ---');
   for (const n of readyNs) {
     await checkLesson({ page: lpg, ok, url, shots, path }, n);
