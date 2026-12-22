@@ -365,3 +365,21 @@ button,.btn,.switch,.dot,.gl,.flippable,a,label,summary,[role="button"]{touch-ac
 .fieldnote h4{margin:0 0 4px;font-size:13px;color:var(--cyan);letter-spacing:.02em}
 .fieldnote .fn-body p{margin:0 0 6px}.fieldnote .fn-body ul{margin:4px 0 6px;padding-left:18px}.fieldnote .fn-body li{margin:2px 0}
 .fieldnote .fn-more{margin:6px 0 0;font-size:12.5px;color:var(--muted)}.fieldnote .fn-more a{color:var(--cyan)}
+
+/* ---- stepOnly ladder controls (Lesson 8 scan-order demo) ---- */
+.wstep-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wscan-n{font:700 12px var(--mono);color:var(--cyan);padding:2px 8px;border-radius:8px;background:#0b1220;border:1px solid #1f4a6a}
+
+/* ---- choice mini-quiz widget (Lesson 8 tag naming) ---- */
+.wgt-choice{display:flex;flex-direction:column;gap:10px}
+.wch-item{background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:7px}
+.wch-q{font-size:13.5px;line-height:1.4}
+.wch-opts{display:flex;gap:6px;flex-wrap:wrap}
+.wch-opt{font-family:var(--mono);font-size:12px;border:1px solid #2a3b5c;background:#111826;color:var(--text)}
+.wch-opt code{font-size:12px}
+.wch-opt.good{border-color:var(--green);background:rgba(37,224,124,.14);color:#c9f7dc}
+.wch-opt.bad{border-color:var(--red);background:rgba(255,77,94,.12);color:#ffd0d5}
+.wch-fb{font-size:12.5px;line-height:1.4;padding:5px 8px;border-radius:7px}
+.wch-fb.good{color:#c9f7dc;background:rgba(37,224,124,.08)}
+.wch-fb.bad{color:#ffd0d5;background:rgba(255,77,94,.08)}
+@media (pointer:coarse){.wch-opt,.wstep,.wreset{min-height:44px}}

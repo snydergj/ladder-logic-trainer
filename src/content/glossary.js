@@ -38,7 +38,7 @@ export const LADDER_GLOSSARY = [
   /* ---------- data: bits and tags ---------- */
   { id: 'bit', term: 'Bit', aka: ['bits'], cat: 'concept', lessons: [1],
     def: 'The smallest piece of PLC data: it is either 1 (ON, TRUE) or 0 (OFF, FALSE). Every button, lamp and coil in ladder is a bit.' },
-  { id: 'tag', term: 'Tag', aka: ['tags', 'tag name'], cat: 'concept', lessons: [1],
+  { id: 'tag', term: 'Tag', aka: ['tags', 'tag name'], cat: 'concept', lessons: [1, 8],
     def: 'The name of a bit (or number) in the PLC, like START_PB or LAMP. Good tag names say what the thing is.' },
   { id: 'true-false', term: 'TRUE / FALSE', aka: ['TRUE', 'FALSE', '1 and 0', 'ON / OFF'], cat: 'concept', lessons: [1],
     def: 'Two ways to say the same thing as 1 and 0. TRUE = 1 = ON. FALSE = 0 = OFF. A “true rung” is one where power gets all the way to the output.' },
@@ -46,11 +46,11 @@ export const LADDER_GLOSSARY = [
     def: 'Where a signal lives in the PLC, e.g. input card slot 1, point 0. Older PLCs use addresses like I:1/0; newer ones let you give it a tag name instead.' },
   { id: 'image-table', term: 'Image table', aka: ['input image', 'output image', 'I/O image'], cat: 'concept', lessons: [1],
     def: 'The PLC’s memory copy of all inputs and outputs. At the start of a scan it copies the real inputs into memory; at the end it copies memory out to the real outputs.' },
-  { id: 'internal-bit', term: 'Internal bit', aka: ['memory bit', 'internal relay', 'RUN_REQ'], cat: 'concept', lessons: [], planned: 8,
+  { id: 'internal-bit', term: 'Internal bit', aka: ['memory bit', 'memory bits', 'internal bits', 'internal relay', 'RUN_REQ'], cat: 'concept', lessons: [8],
     def: 'A bit that lives only inside the PLC — no wire goes to it. You use it like a note-to-self, e.g. RUN_REQ = “someone asked the conveyor to run”.' },
 
   /* ---------- the scan ---------- */
-  { id: 'scan', term: 'Scan', aka: ['scan cycle', 'program scan'], cat: 'concept', lessons: [1, 5],
+  { id: 'scan', term: 'Scan', aka: ['scan cycle', 'program scan'], cat: 'concept', lessons: [1, 5, 8],
     def: 'The PLC’s endless loop: 1) read all inputs, 2) solve the rungs top to bottom, left to right, 3) write all outputs. Then repeat.' },
   { id: 'scan-time', term: 'Scan time', cat: 'concept', lessons: [1],
     def: 'How long one trip around the scan takes — usually a few milliseconds. This trainer uses 50 ms so you can see it.' },
@@ -80,7 +80,7 @@ export const LADDER_GLOSSARY = [
   { id: 'xio', term: 'XIO', expand: 'Examine If Open', aka: ['normally closed contact', 'NC contact', 'examine off'], cat: 'symbol', symbol: 'XIO', lessons: [1, 2, 5],
     def: 'The contact with a slash ‑|/|‑. The opposite of XIC: it passes power when its bit is 0 (OFF). Think: “Is this thing OFF? If yes, let power through.”',
     more: 'Read it as NOT: “IF NOT RUN_SW, THEN …”. XIO is about the bit in the program, not the wiring: it works with NO and NC devices alike.' },
-  { id: 'ote', term: 'OTE', expand: 'Output Energize', aka: ['output coil', 'output energize'], cat: 'symbol', symbol: 'OTE', lessons: [1, 5],
+  { id: 'ote', term: 'OTE', expand: 'Output Energize', aka: ['output coil', 'output energize'], cat: 'symbol', symbol: 'OTE', lessons: [1, 5, 8],
     def: 'The basic output coil ‑( )‑. Its bit is 1 while the rung is TRUE and goes back to 0 as soon as the rung is FALSE. It follows the rung, nothing more.' },
   { id: 'branch', term: 'Branch', aka: ['parallel branch', 'OR branch', 'branches'], cat: 'symbol', symbol: 'BRANCH', lessons: [4, 5],
     def: 'A second path drawn under part of a rung. Power can get through the top path OR the bottom path. Branches make OR logic.',
@@ -156,7 +156,7 @@ export const LADDER_GLOSSARY = [
   /* ---------- circuit ideas used by the scenarios ---------- */
   { id: 'energized', term: 'Energized', aka: ['de-energized', 'energize', 'energise'], cat: 'concept', lessons: [1],
     def: 'Energized = has power = ON. De-energized = no power = OFF. “Output energize” (OTE) means “turn this output on”.' },
-  { id: 'seal-in', term: 'Seal-in', aka: ['seal in', 'holding contact', 'self-holding', 'seal contact', 'seal-in contact'], cat: 'concept', lessons: [5, 6, 7],
+  { id: 'seal-in', term: 'Seal-in', aka: ['seal in', 'holding contact', 'self-holding', 'seal contact', 'seal-in contact'], cat: 'concept', lessons: [5, 6, 7, 8],
     def: 'A trick that keeps an output ON after a momentary START button is released: a contact of the output itself is placed in parallel with START, so the output “holds itself in”.' },
   { id: 'latch', term: 'Latch', aka: ['latching', 'latched'], cat: 'concept', lessons: [5, 7],
     def: 'Anything that stays ON after the thing that turned it on goes away — a seal-in rung or an OTL coil.' },
@@ -164,7 +164,7 @@ export const LADDER_GLOSSARY = [
     def: 'Designing so that a failure (a broken wire, lost power) leads to the SAFE state. Example: STOP buttons are wired NC and programmed with XIC, so a broken wire makes the bit 0 and stops the machine.' },
   { id: 'wire-break', term: 'Wire-break', aka: ['broken wire', 'cut wire', 'open wire', 'open circuit', 'wire break'], cat: 'concept', lessons: [1, 6],
     def: 'A field wire that comes loose or is cut. The PLC input then reads 0 (no current). With NC + XIC that stops the machine — you notice immediately. With NO + XIO the machine can keep running and the button no longer works.' },
-  { id: 'double-coil', term: 'Double coil', aka: ['duplicate coil', 'duplicate output'], cat: 'concept', lessons: [], planned: 8,
+  { id: 'double-coil', term: 'Double coil', aka: ['duplicate coil', 'duplicate output', 'double coils'], cat: 'concept', lessons: [8],
     def: 'Driving the same output tag from two different rungs. Only the last rung wins, which causes confusing bugs. One output = one coil.' },
   { id: 'interlock', term: 'Interlock', aka: ['interlocks', 'interlocked'], cat: 'concept', lessons: [3, 4],
     def: 'A condition that must be OK before something is allowed to run, e.g. “guard door closed” in series with the motor rung.',
@@ -272,6 +272,18 @@ export const LADDER_GLOSSARY = [
     def: 'Keeps its value when power goes off or the PLC goes from STOP to RUN. A bit set by OTL is retentive. A plain OTE output is not: it is cleared to 0.' },
   { id: 'alarm-ack', term: 'Alarm acknowledge', aka: ['acknowledge', 'acknowledged', 'alarm ack', 'ACK', 'acknowledge button'], cat: 'concept', lessons: [7],
     def: 'A person pressing a button (ACK_PB) to say “I saw the alarm”. In a good design the alarm stays on until the cause is gone AND someone acknowledges it.' },
+
+  /* ---------- Lesson 8: internal bits, memory & the one-coil rule ---------- */
+  { id: 'one-coil-rule', term: 'One-coil rule', aka: ['one output one coil', 'single coil rule'], cat: 'concept', lessons: [8],
+    def: 'Give each tag only one plain OTE coil in the whole program. Driving the same tag with two OTE coils is a double-coil bug because only the last rung wins.',
+    more: 'An OTL and OTU pair on the same tag is a set / reset pair, not a double coil.' },
+  { id: 'scan-order', term: 'Scan order', aka: ['scan order effects', 'top to bottom', 'rung order', 'one-scan delay'], cat: 'concept', lessons: [8],
+    def: 'The PLC solves rungs from top to bottom. A later rung sees a coil’s new value in the same scan. An earlier rung only sees it on the next scan (a one-scan delay).' },
+  { id: 'tag-naming', term: 'Tag naming', aka: ['naming convention', 'UPPER_SNAKE_CASE', 'tag suffix'], cat: 'concept', lessons: [8],
+    def: 'Giving every bit a clear name that says what it does, like START_PB or RUN_REQ. Use UPPER_SNAKE_CASE (letters, digits, underscore), up to 24 characters.',
+    more: 'Name the function, not the wire address or NO/NC wiring. Add suffixes like _PB, _SW, _LS, _LAMP, _MTR, _OL, or _REQ.' },
+  { id: 'lint', term: 'Lint check', aka: ['lint', 'lint warning', 'static check'], cat: 'concept', lessons: [8],
+    def: 'An automatic check of your ladder program that flags risky patterns — like double coils, missing tags or empty branch paths — before you run the machine.' },
 
   { id: 'simulator', term: 'Simulator', aka: ['sim'], cat: 'concept', lessons: [1],
     def: 'This trainer’s pretend PLC and machine. Same ideas as a real PLC, but nothing can get hurt.' }

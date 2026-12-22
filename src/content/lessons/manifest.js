@@ -19,7 +19,7 @@ export const LESSON_MANIFEST = [
     title: 'Stop buttons, overloads & fail-safe wiring', summary: 'Why STOP is wired NC and examined with XIC; overload protection; e-stops are hardware.' },
   { n: 7,  id: 'lesson-07', date: '2026-12-19', status: 'ready', file: 'lesson-07.js', build: 'l7-alarm',
     title: 'Latch & unlatch (OTL / OTU) vs seal-in', summary: 'Outputs that remember — and why seal-ins are often safer after a power loss.' },
-  { n: 8,  id: 'lesson-08', date: '2026-12-22', status: 'planned', file: null, build: null,
+  { n: 8,  id: 'lesson-08', date: '2026-12-22', status: 'ready', file: 'lesson-08.js', build: 'l8-run-request',
     title: 'Internal bits, memory & the one-coil rule', summary: 'Bits with no wires, notes-to-self like RUN_REQ, and the double-coil bug.' },
   { n: 9,  id: 'lesson-09', date: '2026-12-25', status: 'planned', file: null, build: null,
     title: 'Timers I: TON on-delay', summary: 'PRE, ACC, EN, TT and DN — wait a few seconds before doing something.' },
