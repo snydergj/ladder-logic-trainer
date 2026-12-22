@@ -16,7 +16,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 | 5 | 2026-12-13 | Start/Stop with a seal-in | **`seal`** (existing scenario 1) | — | **done** |
 | 6 | 2026-12-16 | Stop buttons, overloads & fail-safe wiring | `l6-safe-motor` — START_PB, STOP_PB (NC), MOTOR_OL (NC) → MOTOR with seal-in | reuse `stopcmp` widget from L1 | **done** |
 | 7 | 2026-12-19 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-alarm` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | **done** |
-| 8 | 2026-12-22 | Internal bits, memory & the one-coil rule | `l8-*` — RUN_REQ memory bit drives two outputs | internal-bit rows in dynamic I/O | planned |
+| 8 | 2026-12-22 | Internal bits, memory & the one-coil rule | `l8-run-request` — RUN_REQ memory bit drives MOTOR and GREEN_LAMP | internal-bit rows in dynamic I/O (done) | **done** |
 | 9 | 2026-12-25 | Timers I: TON on-delay | `l9-*` — lamp on 3 s after a switch | — (TON exists) | planned |
 | 10 | 2026-12-28 | Timers II: TOF off-delay | `l10-*` — fan runs 5 s after heater stops | **TOF** in engine | planned |
 | 11 | 2026-12-31 | Timers III: RTO retentive timer & RES | `l11-*` — runtime counter with reset | **RTO + RES** in engine | planned |
@@ -99,11 +99,11 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 **Build:** `l7-alarm` — HIGH_TEMP switch latches ALARM_LAMP via OTL; ACK_PB unlatches via OTU only if HIGH_TEMP cleared.
 **Built 2026-12-19 (changes from the outline):** 11 slides (welcome [finished alarm to poke], seal-in recap, OTE forgets, OTL symbol, OTU symbol, set/reset pair, last rung wins, power cycle [seal-in motor vs OTL/OTU lamp with one PLC RUN/STOP switch; stacked rungs, like Lesson 6’s two-motor slides], when to use which [latched bit driving a motor restarts by itself after STOP → RUN; safety honesty], alarm acknowledge, recap), 10 widgets, 8-question quiz (3 `run`, 2 `symbol`, 3 `mcq`), build `l7-alarm` with 6 checks (idle, latch, hold, ACK while HIGH, ACK after NORMAL, ACK released). Engine: OTL/OTU coils, retentive bits kept across PLC STOP (`stopBits` / `retentiveTags` in ladder-core; simulator STOP and widget RUN/STOP switch), OTL/OTU in the palette (tap-to-arm and drag), OTL + OTU on one tag is not a double coil. New glossary terms: retentive, alarm acknowledge (`alarm-ack`); OTL, OTU, latch, power-cycle, seal-in, alarm now list Lesson 7. `tests/react-port.test.cjs` deep-link case moved: `#lesson/7` is now ready, `#lesson/8` is the planned-lesson-returns-home case.
 
-## Lesson 8 — Internal bits, memory & the one-coil rule · 2026-12-22 · planned
+## Lesson 8 — Internal bits, memory & the one-coil rule · 2026-12-22 · **done**
 **Objectives:** use internal (memory) bits; name tags well; avoid double coils; read rungs top-down (later rungs see new values).
-**New symbols/terms:** internal bit, memory bit, double coil, scan order effects, tag naming.
-**Widgets:** `ladder` with two rungs driving the same coil (double-coil demo); RUN_REQ memory bit feeding two outputs; tag-naming mini-quiz.
-**Build:** `l8-run-request` — START/STOP latch RUN_REQ (memory), RUN_REQ drives MOTOR and GREEN_LAMP; no double coils (lint check).
+**New symbols/terms:** internal bit, double coil, one-coil rule, scan order, tag naming, lint check.
+**Widgets:** `ladder` with `RUN_REQ` driving `MOTOR` and `GREEN_LAMP`; `choice` tag-naming mini-quiz (new event-driven widget, zero timers); `ladder` double-coil demo (`BTN_A` / `BTN_B` → `LAMP`); `stepOnly` single-scan demos (new zero-timer mode) for last-rung-wins and scan-order good vs 1-scan lag; OR fix; OTL/OTU exception.
+**Build:** `l8-run-request` — START_PB/STOP_PB (NC) seal-in `RUN_REQ` (new `io.internal` row in Live I/O only, no plant device), `RUN_REQ` drives `MOTOR` and `GREEN_LAMP`; custom lint flags double coils and verifies both outputs read `RUN_REQ`.
 
 ## Lesson 9 — Timers I: TON on-delay · 2026-12-25 · planned
 **Objectives:** use a TON; read PRE/ACC; use EN/TT/DN bits; know TON resets when its rung goes false.
