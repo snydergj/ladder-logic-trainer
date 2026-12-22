@@ -325,6 +325,12 @@ function renderDynIO() {
       ctl, h('div', { class: 'bit', 'data-bit': i.tag }, h('i'), h('b', {}, '0'))));
     pl.append(plantInput(i));
   });
+  (io.internal || []).forEach((m) => {
+    box.append(h('div', { class: 'io-row mem dyn', 'data-internal': m.tag },
+      h('div', { class: 'io-label' }, h('code', {}, m.tag), h('span', {}, m.desc || 'internal memory bit')),
+      h('div', { class: 'memtxt' }, m.note || 'no wire · inside PLC'),
+      h('div', { class: 'bit', 'data-bit': m.tag }, h('i'), h('b', {}, '0'))));
+  });
   io.outputs.forEach((o) => {
     box.append(h('div', { class: 'io-row out dyn' }, h('div', { class: 'io-label' }, h('code', {}, o.tag), h('span', {}, o.desc || 'output')),
       h('div', { class: 'motor-led', 'data-led': o.tag }, 'OFF'), h('div', { class: 'bit', 'data-bit': o.tag }, h('i'), h('b', {}, '0'))));

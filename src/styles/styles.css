@@ -225,6 +225,8 @@ body.locked .pb,body.locked .switch{opacity:.55;pointer-events:none}
 .io-row[hidden],[data-for][hidden]{display:none!important}
 .speed{font:12px system-ui;background:#0b1220;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 4px}
 .memtxt{width:130px;font:11px var(--mono);color:var(--muted);text-align:center}
+.io-row.mem{border-bottom-style:dashed}
+.io-row.mem .io-label code{color:var(--cyan)}
 .motor-led.horn.on{background:var(--amber);border-color:#ffe0a0;box-shadow:0 0 18px rgba(255,176,32,.6);color:#2a1a00}
 .tmr{width:130px}
 .tbar{height:10px;border-radius:6px;background:#1a2438;border:1px solid #33445f;overflow:hidden}

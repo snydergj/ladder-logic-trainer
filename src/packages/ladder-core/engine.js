@@ -502,14 +502,16 @@ const SCENARIO_ORDER = ['seal', 'horn'];   // shown as tabs ("practice scenarios
            checks, hints?|diagnose?, solution(), broken()?, solHTML?, solNote?, okTail?, next?, lesson? } */
 function registerScenario(def) {
   if (!def || !def.id || !def.io || !Array.isArray(def.checks)) throw new Error('registerScenario: needs id, io and checks');
-  const io = { inputs: def.io.inputs || [], outputs: def.io.outputs || [] };
+  const io = { inputs: def.io.inputs || [], internal: def.io.internal || [], outputs: def.io.outputs || [] };
   io.inputs.forEach((i) => { EXTRA_BITS[i.tag] = i.wiring === 'NC'; });
+  io.internal.forEach((m) => { if (!(m.tag in EXTRA_BITS)) EXTRA_BITS[m.tag] = !!m.init; });
   io.outputs.forEach((o) => { if (!(o.tag in EXTRA_BITS)) EXTRA_BITS[o.tag] = false; });
   const hints = def.hints || {};
   const keys = io.inputs.filter((i) => i.key).map((i) => (i.device === 'switch' ? 'press ' : 'hold ') + '<kbd>' + i.key.toUpperCase() + '</kbd> = ' + i.label);
   const scn = Object.assign({
     tab: def.title, hash: def.id, palette: ['XIC', 'XIO', 'OTE'], timerTags: [],
-    contactTags: io.inputs.map((i) => i.tag), coilTags: io.outputs.map((o) => o.tag),
+    contactTags: [...io.inputs.map((i) => i.tag), ...io.internal.map((m) => m.tag)],
+    coilTags: [...io.internal.map((m) => m.tag), ...io.outputs.map((o) => o.tag)],
     diagnose: (id, a, failed) => { const hnt = hints[id]; const t = typeof hnt === 'function' ? hnt(a, failed) : hnt; return t || 'This check failed. ' + (failed && failed.saw ? failed.saw : ''); },
     broken: def.solution, solTitle: 'Solution', solHTML: '', solNote: '',
     blockedText: (r) => 'Can\'t test this yet — the setup step <b>"' + r.failed.label + '"</b> didn\'t work. Fix the earlier checks first.',

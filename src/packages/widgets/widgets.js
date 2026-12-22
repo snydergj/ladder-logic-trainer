@@ -9,6 +9,7 @@
      scan    the scan cycle in slow motion: READ inputs -> SOLVE logic -> WRITE outputs
      calc    an embedded shared calculator card (calculators.js), e.g. { type: 'calc', calc: 'timer-preset' }
      stopcmp side-by-side STOP wiring: NC+XIC (fail-safe) vs NO+XIO (dangerous if the wire breaks), plus a mismatch (NC+XIO)
+     choice  event-driven mini-quiz (e.g. tag naming): buttons with instant feedback, zero timers
    Specs are plain data, so lessons stay data-driven. */
 import { CORE } from '../../simulator/simulator.js';
 import { LadderGlossary } from '../glossary/glossary-ui.js';
@@ -122,7 +123,8 @@ function ladderWidget(spec) {
   const core = C();
   const prog = buildProgram(spec.rungs);
   const inputs = spec.inputs || [], outputs = spec.outputs || [];
-  const phys = {}, st = { flipped: false, running: spec.runSwitch ? !!spec.startRunning : true };
+  const stepOnly = !!spec.stepOnly;
+  const phys = {}, st = { flipped: false, running: stepOnly ? false : (spec.runSwitch ? !!spec.startRunning : true), scans: 0 };
   const bits = core.newBits();
   Object.keys(bits).forEach((k) => { if (!/\./.test(k)) bits[k] = false; });
   Object.assign(bits, spec.bits || {});
@@ -146,10 +148,17 @@ function ladderWidget(spec) {
   const outRow = h('div', { class: 'wouts' }, outs);
   const chipTags = spec.showBits === false ? [] : (spec.showBits || [...inputs.map((i) => i.tag), ...outputs.map((o) => o.tag)]);
   const chips = chipTags.map(bitChip);
+  let scanCountEl = null;
+  const stepRow = stepOnly ? (() => {
+    scanCountEl = h('span', { class: 'wscan-n' }, 'Scans: 0');
+    const stepBtn = h('button', { type: 'button', class: 'btn sm primary wstep', 'data-act': 'step', onclick: () => { doScan(); } }, 'Run 1 scan');
+    const resetBtn = h('button', { type: 'button', class: 'btn sm ghost wreset', 'data-act': 'reset', onclick: () => { resetState(); } }, 'Reset');
+    return h('div', { class: 'wstep-row' }, stepBtn, resetBtn, scanCountEl);
+  })() : null;
   const chal = challengeBox(spec.challenge);
   const hint = spec.flip ? h('div', { class: 'whint' }, '👆 Tap a contact symbol to flip it between XIC ‑| |‑ and XIO ‑|/|‑') : null;
-  const el = h('div', { class: 'wgt wgt-ladder', 'data-widget': 'ladder' },
-    inputs.length || runSw ? inRow : null, h('div', { class: 'wladder' }, ladderBox), outs.length ? outRow : null,
+  const el = h('div', { class: 'wgt wgt-ladder', 'data-widget': 'ladder', 'data-scans': stepOnly ? '0' : null },
+    inputs.length || runSw ? inRow : null, stepRow, h('div', { class: 'wladder' }, ladderBox), outs.length ? outRow : null,
     chips.length ? h('div', { class: 'wbits' }, chips) : null, hint, chal);
   let P = null;
   function render() {
@@ -165,17 +174,46 @@ function ladderWidget(spec) {
     });
     core.applyPower(ctx, P);
   }
-  function tick() {
-    inputs.forEach((i) => { bits[i.tag] = i.wiring === 'NC' ? !phys[i.tag] : !!phys[i.tag]; });
-    if (st.running) P = core.scanProgram(prog, bits, SCAN);
-    else { P = null; clearedCoilTags(prog).forEach((t) => { bits[t] = false; }); }   // STOP: OTE coils off; OTL/OTU bits stay (retentive)
+  function paint() {
     core.applyPower(ctx, P);
-    setData(el, 'running', st.running ? '1' : '0');
+    setData(el, 'running', stepOnly ? (st.scans > 0 ? '1' : '0') : (st.running ? '1' : '0'));
+    if (stepOnly) { setData(el, 'scans', st.scans); setText(scanCountEl, 'Scans: ' + st.scans); }
     outs.forEach((o) => o.set(bits[o.dataset.tag]));
     chips.forEach((c) => c.set(bits[c.dataset.bit]));
     if (chal) chal.check(bits, st);
   }
+  function applyInputs() {
+    inputs.forEach((i) => { bits[i.tag] = i.wiring === 'NC' ? !phys[i.tag] : !!phys[i.tag]; });
+  }
+  function doScan() {
+    applyInputs();
+    P = core.scanProgram(prog, bits, SCAN);
+    st.scans++;
+    paint();
+  }
+  function resetState() {
+    const fresh = core.newBits();
+    Object.keys(fresh).forEach((k) => { if (!/\./.test(k)) fresh[k] = false; });
+    Object.assign(fresh, spec.bits || {});
+    Object.keys(bits).forEach((k) => { delete bits[k]; });
+    Object.assign(bits, fresh);
+    applyInputs();
+    P = null; st.scans = 0;
+    paint();
+  }
+  function tick() {
+    applyInputs();
+    if (stepOnly) { paint(); return; }
+    if (st.running) P = core.scanProgram(prog, bits, SCAN);
+    else { P = null; clearedCoilTags(prog).forEach((t) => { bits[t] = false; }); }   // STOP: OTE coils off; OTL/OTU bits stay (retentive)
+    paint();
+  }
   render();
+  if (stepOnly) {
+    applyInputs();
+    paint();
+    return { el, start() {}, stop() {}, bits, program: prog, tick, step: doScan, reset: resetState, press: (tag, v) => { phys[tag] = v !== false; if (ctrls[tag] && ctrls[tag].set) ctrls[tag].set(v !== false); tick(); } };
+  }
   const lp = loop(tick);
   return { el, start: lp.start, stop: lp.stop, bits, program: prog, tick, press: (tag, v) => { phys[tag] = v !== false; if (ctrls[tag] && ctrls[tag].set) ctrls[tag].set(v !== false); tick(); } };
 }
@@ -483,7 +521,43 @@ function calcWidget(spec) {
   return { el: c.el, start() {}, stop() {}, compute: c.compute };
 }
 
-const TYPES = { ladder: ladderWidget, device: deviceWidget, io: ioWidget, scan: scanWidget, stopcmp: stopcmpWidget, calc: calcWidget };
+/* =================== choice (event-driven mini-quiz, e.g. tag naming) =================== */
+function choiceWidget(spec) {
+  const items = spec.items || [];
+  const solved = items.map(() => false);
+  const chal = challengeBox(spec.challenge ? Object.assign({}, spec.challenge) : null);
+  const el = h('div', { class: 'wgt wgt-choice', 'data-widget': 'choice', 'data-solved': '0', 'data-total': String(items.length) });
+  items.forEach((it, idx) => {
+    const fb = h('div', { class: 'wch-fb', hidden: true });
+    const btns = [];
+    const optRow = h('div', { class: 'wch-opts' }, (it.options || []).map((o) => {
+      const b = h('button', { type: 'button', class: 'btn sm wch-opt', 'data-ok': o.ok ? '1' : '0', 'aria-pressed': 'false',
+        onclick: () => {
+          btns.forEach((x) => { x.classList.remove('picked', 'good', 'bad'); x.setAttribute('aria-pressed', 'false'); });
+          b.classList.add('picked', o.ok ? 'good' : 'bad');
+          b.setAttribute('aria-pressed', 'true');
+          fb.hidden = false;
+          fb.className = 'wch-fb ' + (o.ok ? 'good' : 'bad');
+          fb.innerHTML = LK((o.ok ? '✓ ' : '✗ ') + (o.why || ''));
+          solved[idx] = !!o.ok;
+          const n = solved.filter(Boolean).length;
+          setData(el, 'solved', String(n));
+          if (chal && n === items.length) {
+            chal.done = true; setData(chal, 'done', '1');
+            chal.querySelector('.wchal-ic').textContent = '✅';
+            chal.querySelector('.wchal-t').innerHTML = LK((spec.challenge && spec.challenge.doneText) || 'All picked right — nice work!');
+          }
+        } }, h('code', {}, o.label));
+      btns.push(b);
+      return b;
+    }));
+    el.append(h('div', { class: 'wch-item', 'data-idx': String(idx) }, h('div', { class: 'wch-q', html: LK(it.prompt) }), optRow, fb));
+  });
+  if (chal) el.append(chal);
+  return { el, start() {}, stop() {} };
+}
+
+const TYPES = { ladder: ladderWidget, device: deviceWidget, io: ioWidget, scan: scanWidget, stopcmp: stopcmpWidget, calc: calcWidget, choice: choiceWidget };
 function create(spec) {
   const fn = TYPES[spec && spec.type];
   if (!fn) throw new Error('widgets: unknown widget type ' + (spec && spec.type));
