@@ -354,6 +354,7 @@ function updateDynIO(bits, phys) {
   $('#plant').classList.remove('running', 'horn-on');
   $('#plantStatus').textContent = sc().status ? sc().status(bits, phys) : (on.length ? on.join(' · ') : 'ALL OUTPUTS OFF');
   $('#plantStatus').classList.toggle('on', on.length > 0);
+  if (sc().timerTags && sc().timerTags.length) updateTimerRow(bits);
 }
 
 /* ---- scan loop ---- */
@@ -532,6 +533,8 @@ function setScenario(id, opts) {
   $('#briefBody').innerHTML = S_.brief;
   $('#keysHint').innerHTML = S_.keys;
   $$('[data-for]').forEach((el) => { if (el.closest('#solModal')) return; el.hidden = !el.dataset.for.split(' ').includes(id); });
+  const tmrRow = $('#tmrLabel') && $('#tmrLabel').closest('.io-row');
+  if (tmrRow && S_.timerTags && S_.timerTags.length) tmrRow.hidden = false;
   $('#plant').classList.toggle('horn-mode', id === 'horn');
   $('#plantStatus').classList.remove('on');
   $$('#scenarioTabs button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));

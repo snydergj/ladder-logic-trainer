@@ -518,6 +518,7 @@ function stopcmpWidget(spec) {
 /* =================== calc (shared calculator card; see calculators.js) =================== */
 function calcWidget(spec) {
   const c = LadderCalcs.create(spec.calc, spec.options);
+  c.el.classList.add('wgt', 'wgt-calc');
   return { el: c.el, start() {}, stop() {}, compute: c.compute };
 }
 

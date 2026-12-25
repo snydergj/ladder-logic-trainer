@@ -23,7 +23,7 @@ export function createLessonRegistry({ core, quiz, buildProgram }) {
     const prog = (x) => (typeof x === 'function' ? x : Array.isArray(x) ? () => buildProgram(x) : undefined);
     const checks = d.checks.map((c) => Array.isArray(c.steps) && c.steps.length && !('expects' in c.steps[0])
       ? Object.assign({}, c, { steps: c.steps.map((st, k) => D.S(st.key || (c.id + '_' + (k + 1)), st.label, st.set || {},
-          Object.keys(st.expect || {}).map((t) => D.E(t, st.expect[t])), Object.assign({}, st.ms != null ? { ms: st.ms } : {}, st.setup ? { setup: true } : {}))) })
+          Object.keys(st.expect || {}).map((t) => D.E(t, st.expect[t])), Object.assign({}, st.ms != null ? { ms: st.ms } : {}, st.setup ? { setup: true } : {}, st.waitFor ? { waitFor: st.waitFor } : {}))) })
       : c);
     const out = Object.assign({ lesson: n }, d, { checks, solution: prog(d.solution) });
     if (d.broken) out.broken = prog(d.broken);
