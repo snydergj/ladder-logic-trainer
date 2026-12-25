@@ -54,7 +54,7 @@ export const LADDER_GLOSSARY = [
     def: 'The PLC’s endless loop: 1) read all inputs, 2) solve the rungs top to bottom, left to right, 3) write all outputs. Then repeat.' },
   { id: 'scan-time', term: 'Scan time', cat: 'concept', lessons: [1],
     def: 'How long one trip around the scan takes — usually a few milliseconds. This trainer uses 50 ms so you can see it.' },
-  { id: 'ms', term: 'ms', expand: 'millisecond', aka: ['milliseconds'], cat: 'abbr', lessons: [1],
+  { id: 'ms', term: 'ms', expand: 'millisecond', aka: ['milliseconds'], cat: 'abbr', lessons: [1, 9],
     def: 'One thousandth of a second. 1000 ms = 1 s.' },
 
   /* ---------- ladder structure ---------- */
@@ -92,7 +92,7 @@ export const LADDER_GLOSSARY = [
     def: 'A coil ‑(L)‑ that turns its bit ON and leaves it ON, even after the rung goes FALSE. Only an OTU (unlatch) turns it back off.' },
   { id: 'otu', term: 'OTU', expand: 'Output Unlatch', aka: ['unlatch coil', 'reset coil'], cat: 'symbol', symbol: 'OTU', lessons: [7],
     def: 'A coil ‑(U)‑ that turns a latched bit OFF when its rung is TRUE. Used together with OTL.' },
-  { id: 'ton', term: 'TON', expand: 'Timer On-Delay', aka: ['on-delay timer'], cat: 'symbol', symbol: 'TON', lessons: [], planned: 9,
+  { id: 'ton', term: 'TON', expand: 'Timer On-Delay', aka: ['on-delay timer'], cat: 'symbol', symbol: 'TON', lessons: [9],
     def: 'A timer box. While its rung stays TRUE it counts up; when the count reaches the preset, its DN (done) bit turns on. If the rung goes FALSE it resets to 0.' },
   { id: 'tof', term: 'TOF', expand: 'Timer Off-Delay', aka: ['off-delay timer'], cat: 'symbol', symbol: 'TOF', lessons: [], planned: 10,
     def: 'A timer that keeps its DN bit ON for a while AFTER its rung goes FALSE — handy for “run the fan 30 s after the heater stops”.' },
@@ -110,15 +110,15 @@ export const LADDER_GLOSSARY = [
     def: 'Compare boxes that act like contacts: they pass power when a number comparison is true, e.g. GRT: tank level > 80.' },
 
   /* ---------- timer parts (used by the warning-horn scenario) ---------- */
-  { id: 'pre', term: 'PRE', expand: 'Preset', cat: 'abbr', lessons: [], planned: 9,
+  { id: 'pre', term: 'PRE', expand: 'Preset', cat: 'abbr', lessons: [9],
     def: 'The target value of a timer or counter, e.g. 3 seconds or 10 parts.' },
-  { id: 'acc', term: 'ACC', expand: 'Accumulated value', aka: ['accumulator'], cat: 'abbr', lessons: [], planned: 9,
+  { id: 'acc', term: 'ACC', expand: 'Accumulated value', aka: ['accumulator'], cat: 'abbr', lessons: [9],
     def: 'The current value of a timer or counter — how much time has gone by, or how many counts so far.' },
-  { id: 'en', term: 'EN', expand: 'Enable bit', cat: 'abbr', lessons: [], planned: 9,
+  { id: 'en', term: 'EN', expand: 'Enable bit', cat: 'abbr', lessons: [9],
     def: 'Timer/counter bit that is ON while the instruction’s rung is TRUE.' },
-  { id: 'tt', term: 'TT', expand: 'Timer Timing bit', cat: 'abbr', lessons: [], planned: 9,
+  { id: 'tt', term: 'TT', expand: 'Timer Timing bit', cat: 'abbr', lessons: [9],
     def: 'Timer bit that is ON while the timer is counting (rung TRUE but not done yet). Great for a warning horn.' },
-  { id: 'dn', term: 'DN', expand: 'Done bit', cat: 'abbr', lessons: [], planned: 9,
+  { id: 'dn', term: 'DN', expand: 'Done bit', cat: 'abbr', lessons: [9],
     def: 'Timer/counter bit that turns ON when ACC reaches PRE — “the time is up” or “we hit the count”.' },
 
   /* ---------- field devices ---------- */
@@ -189,7 +189,7 @@ export const LADDER_GLOSSARY = [
     more: 'A MOV wears out after many large surges, so it is a part that can need replacing.' },
   { id: 'decoupling-capacitor', term: 'Decoupling capacitor', aka: ['decoupling', 'bypass capacitor', 'bypass cap', 'decoupling cap'], cat: 'device', lessons: [1],
     def: 'A small capacitor placed close to a power pin or supply input. It supplies a tiny burst of current when a load switches, which keeps the voltage steady.' },
-  { id: 'contact-bounce', term: 'Contact bounce', aka: ['bounce', 'debounce', 'switch bounce', 'chatter'], cat: 'concept', lessons: [1],
+  { id: 'contact-bounce', term: 'Contact bounce', aka: ['bounce', 'debounce', 'switch bounce', 'chatter'], cat: 'concept', lessons: [1, 9],
     def: 'When a mechanical contact closes it can flicker on and off for a few milliseconds before it settles. A small capacitor or the input filter time (“debounce”) makes the PLC ignore the flicker.' },
 
   /* ---------- Lesson 2: NC devices and XIO ---------- */
@@ -284,6 +284,11 @@ export const LADDER_GLOSSARY = [
     more: 'Name the function, not the wire address or NO/NC wiring. Add suffixes like _PB, _SW, _LS, _LAMP, _MTR, _OL, or _REQ.' },
   { id: 'lint', term: 'Lint check', aka: ['lint', 'lint warning', 'static check'], cat: 'concept', lessons: [8],
     def: 'An automatic check of your ladder program that flags risky patterns — like double coils, missing tags or empty branch paths — before you run the machine.' },
+
+  { id: 'timing-diagram', term: 'Timing diagram', aka: ['timing chart'], cat: 'concept', lessons: [9],
+    def: 'A left-to-right chart showing signals stacked over time. High means ON (1); low means OFF (0). It lets you see a delay at a glance.' },
+  { id: 'time-base', term: 'Time base', aka: ['timebase'], cat: 'concept', lessons: [9],
+    def: 'How much real time one timer count equals — commonly 0.001 s (1 ms) or 0.01 s (10 ms). Wait time = PRE × time base.' },
 
   { id: 'simulator', term: 'Simulator', aka: ['sim'], cat: 'concept', lessons: [1],
     def: 'This trainer’s pretend PLC and machine. Same ideas as a real PLC, but nothing can get hurt.' }

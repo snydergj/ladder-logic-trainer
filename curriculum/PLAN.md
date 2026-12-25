@@ -17,7 +17,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 | 6 | 2026-12-16 | Stop buttons, overloads & fail-safe wiring | `l6-safe-motor` — START_PB, STOP_PB (NC), MOTOR_OL (NC) → MOTOR with seal-in | reuse `stopcmp` widget from L1 | **done** |
 | 7 | 2026-12-19 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-alarm` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | **done** |
 | 8 | 2026-12-22 | Internal bits, memory & the one-coil rule | `l8-run-request` — RUN_REQ memory bit drives MOTOR and GREEN_LAMP | internal-bit rows in dynamic I/O (done) | **done** |
-| 9 | 2026-12-25 | Timers I: TON on-delay | `l9-*` — lamp on 3 s after a switch | — (TON exists) | planned |
+| 9 | 2026-12-25 | Timers I: TON on-delay | `l9-delay-lamp` — lamp on 3 s after a switch | — (TON exists; added `waitFor` in `registry.js`, live timer row for dynamic scenarios) | **done** |
 | 10 | 2026-12-28 | Timers II: TOF off-delay | `l10-*` — fan runs 5 s after heater stops | **TOF** in engine | planned |
 | 11 | 2026-12-31 | Timers III: RTO retentive timer & RES | `l11-*` — runtime counter with reset | **RTO + RES** in engine | planned |
 | 12 | 2027-01-03 | Project: conveyor start warning horn | **`horn`** (existing scenario 2) | — | planned |
@@ -105,12 +105,13 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 **Widgets:** `ladder` with `RUN_REQ` driving `MOTOR` and `GREEN_LAMP`; `choice` tag-naming mini-quiz (new event-driven widget, zero timers); `ladder` double-coil demo (`BTN_A` / `BTN_B` → `LAMP`); `stepOnly` single-scan demos (new zero-timer mode) for last-rung-wins and scan-order good vs 1-scan lag; OR fix; OTL/OTU exception.
 **Build:** `l8-run-request` — START_PB/STOP_PB (NC) seal-in `RUN_REQ` (new `io.internal` row in Live I/O only, no plant device), `RUN_REQ` drives `MOTOR` and `GREEN_LAMP`; custom lint flags double coils and verifies both outputs read `RUN_REQ`.
 
-## Lesson 9 — Timers I: TON on-delay · 2026-12-25 · planned
-**Objectives:** use a TON; read PRE/ACC; use EN/TT/DN bits; know TON resets when its rung goes false.
-**New symbols/terms:** TON, PRE, ACC, EN, TT, DN, ms vs s, timing diagram.
-**Widgets:** `ladder` `XIC:SW → TON:T1:3s` + `XIC:T1.DN → OTE:LAMP` (rungs with timer token), bit chips for T1.EN/T1.TT/T1.DN; release-early demo (reset).
-**Quiz:** reuse ideas from the horn scenario quiz (DN meaning, TT meaning, reset rule, run-Q with ACC < PRE).
-**Build:** `l9-delay-lamp` — switch on → lamp after 3 s; switch off → lamp off immediately and timer resets (waitFor check).
+## Lesson 9 — Timers I: TON on-delay · 2026-12-25 · **done**
+**Objectives:** use a TON; read PRE/ACC (ms vs s); use EN/TT/DN bits; know TON resets when its rung goes false; filter a bumpy sensor (debounce).
+**New symbols/terms:** TON, PRE, ACC, EN, TT, DN, ms (shared), timing diagram, time base, contact-bounce/debounce (shared).
+**Widgets:** `ladder` TON 3 s / 2 s / 500 ms demos, EN/TT/DN side-by-side handoff, momentary release-early reset, debounce sensor demo; embedded `timer-preset` calculator (slide 3, zero timers); static inline SVG timing diagram (slide 10, zero timers); event-driven `choice` mini-quiz (slide 11, zero timers).
+**Engine/plumbing:** `registry.js` forwards `st.waitFor` for data-driven scenarios; `simulator.js` shows and updates the live `T1` timer row for registered timer scenarios; `widgets.js` adds `.wgt .wgt-calc` on `calcWidget`.
+**Quiz:** 8 questions (7 to pass): TON symbol, TON meaning, EN+TT mid-count, run-Q on T1.DN (counting), run-Q on T1.TT (counting), run-Q on T1.DN (done), reset rule, time-base math (3 s ÷ 0.01 s = 300).
+**Build:** `l9-delay-lamp` — switch ON → lamp after 3 s (`waitFor` 2.5–3.5 s check); switch OFF → lamp off immediately and `T1.ACC = 0`. Broken demo uses `T1.EN` instead of `T1.DN`.
 
 ## Lesson 10 — Timers II: TOF off-delay · 2026-12-28 · planned
 **Engine first:** TOF (DN true while rung true and for PRE after it goes false).
