@@ -135,7 +135,7 @@ module.exports = async function (ctx) {
     ['#l8-run-request', (v) => v.view === 'sim' && v.scn === 'l8-run-request'],
     ['#lesson/8', (v) => v.view === 'lesson' && v.slide === '1' && v.id === 'welcome'],   // Lesson 8 is ready since 2026-12-22
     ['#lesson/8/s/double-coil-intro', (v) => v.view === 'lesson' && v.id === 'double-coil-intro'],
-    ['#lesson/9', (v) => v.view === 'home' && v.hash === '#home'],   // a planned (not ready) lesson still returns home
+    ['#lesson/10', (v) => v.view === 'home' && v.hash === '#home'],  // a planned (not ready) lesson still returns home
     ['#nope', (v) => v.view === 'home' && v.hash === '#home'],
   ];
   const badFresh = [];
