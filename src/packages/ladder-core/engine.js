@@ -51,7 +51,8 @@ const mkContact = (type, tag) => ({ id: nid('n'), kind: 'contact', type, tag: ta
 const mkCoil = (tag) => ({ id: nid('n'), kind: 'coil', type: 'OTE', tag: tag || '' });
 const mkLatch = (type, tag) => ({ id: nid('n'), kind: 'coil', type: type === 'OTU' ? 'OTU' : 'OTL', tag: tag || '' });   // Lesson 7: OTL / OTU
 const isLatch = (c) => c && c.kind === 'coil' && (c.type === 'OTL' || c.type === 'OTU');
-const mkTimer = (tag, preset, unit) => ({ id: nid('n'), kind: 'timer', type: 'TON', tag: tag || '',
+/* type: 'TON' (on-delay, default) or 'TOF' (off-delay, Lesson 10). */
+const mkTimer = (tag, preset, unit, type) => ({ id: nid('n'), kind: 'timer', type: type === 'TOF' ? 'TOF' : 'TON', tag: tag || '',
   preset: preset == null ? 1000 : (unit === 's' ? preset * 1000 : preset), unit: unit || 's' });
 const mkBranch = (paths) => ({ id: nid('b'), kind: 'branch',
   paths: (paths || [[], []]).map((nodes) => ({ id: nid('p'), nodes })) });
@@ -61,7 +62,7 @@ const XIC = (t) => mkContact('XIC', t), XIO = (t) => mkContact('XIO', t);
 
 function serializeProgram(program) {  // plain JSON without internal ids — what an LLM tutor receives
   const sc = (n) => n.kind === 'branch' ? { branch: n.paths.map((p) => p.nodes.map(sc)) }
-    : n.kind === 'timer' ? { type: 'TON', tag: n.tag || null, preset_ms: n.preset }
+    : n.kind === 'timer' ? { type: n.type === 'TOF' ? 'TOF' : 'TON', tag: n.tag || null, preset_ms: n.preset }
     : { type: n.type, tag: n.tag || null };
   return { rungs: program.rungs.map((r, i) => ({ rung: i + 1, logic: r.logic.map(sc), outputs: r.outputs.map(sc) })) };
 }
@@ -118,9 +119,22 @@ function evalNode(n, pin, bits, P) {
 function evalTimer(t, en, bits, dt, P) {
   const nm = t.tag;
   if (!nm) { P.nodes[t.id] = { in: en, out: en, acc: 0, pre: t.preset, dn: false, tt: false }; return; }
-  let acc = bits[nm + '.ACC'] || 0;
-  acc = en ? Math.min(t.preset, acc + dt) : 0;          // TON: accumulates while EN, resets when EN drops
-  const dn = en && acc >= t.preset, tt = en && !dn;
+  let acc = bits[nm + '.ACC'] || 0, dn, tt;
+  if (t.type === 'TOF') {
+    /* TOF (Lesson 10): DN turns ON as soon as the rung is TRUE and ACC is held at 0.
+       When the rung goes TRUE -> FALSE the off-delay starts: ACC counts up, DN stays ON and TT is ON.
+       When ACC reaches PRE, DN and TT turn OFF (ACC holds at PRE). Turning the rung TRUE again restarts: ACC = 0, DN = 1.
+       Before the rung has ever been TRUE, DN stays OFF. */
+    const prevEN = !!bits[nm + '.EN'], prevDN = !!bits[nm + '.DN'];
+    if (en) { acc = 0; dn = true; tt = false; }
+    else if (prevEN || (prevDN && acc < t.preset)) {          // timing the off-delay
+      acc = Math.min(t.preset, acc + dt);
+      dn = acc < t.preset; tt = dn;
+    } else { dn = false; tt = false; }                        // never started, or already timed out
+  } else {
+    acc = en ? Math.min(t.preset, acc + dt) : 0;          // TON: accumulates while EN, resets when EN drops
+    dn = en && acc >= t.preset; tt = en && !dn;
+  }
   bits[nm + '.ACC'] = acc; bits[nm + '.EN'] = en; bits[nm + '.DN'] = dn; bits[nm + '.TT'] = tt;
   P.nodes[t.id] = { in: en, out: en, acc, pre: t.preset, dn, tt };
 }
@@ -189,7 +203,7 @@ function analyze(program) {
       }
     }
     for (const c of r.outputs) {
-      if (c.kind === 'timer') a.timers.push({ tag: c.tag, preset: c.preset, rung: ri });
+      if (c.kind === 'timer') a.timers.push({ tag: c.tag, preset: c.preset, rung: ri, type: c.type === 'TOF' ? 'TOF' : 'TON' });
       else a.coils.push({ tag: c.tag, rung: ri, type: c.type || 'OTE' });
       info.outs.push({ kind: c.kind, tag: c.tag });
       if (!c.tag) a.unassigned++;

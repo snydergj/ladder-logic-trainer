@@ -49,7 +49,7 @@ function symbolSVG(kind, type) {
     }
   } else if (kind === 'timer') {
     const t = s('text', { x: 42, y: 25, 'text-anchor': 'middle', fill: '#cfe6ff', 'font-size': 13, 'font-weight': 700, 'font-family': 'ui-monospace,monospace', stroke: 'none' });
-    t.textContent = 'TON';
+    t.textContent = type === 'TOF' ? 'TOF' : 'TON';
     svg.append(s('line', { x1: 0, y1: 20, x2: 14, y2: 20, class: 'wl' }), s('line', { x1: 70, y1: 20, x2: 84, y2: 20, class: 'wr' }),
       s('rect', { x: 14, y: 4, width: 56, height: 32, rx: 5, class: 'bar' }), t);
   } else { // branch icon
@@ -96,15 +96,15 @@ function setArmed(tool) {
 }
 function insertInto(list, idx, area, tool) {
   let trig = 'place_contact';
-  const isOut = (t) => t === 'OTE' || t === 'OTL' || t === 'OTU' || t === 'TON';
+  const isOut = (t) => t === 'OTE' || t === 'OTL' || t === 'OTU' || t === 'TON' || t === 'TOF';
   const outNames = sc().palette.filter(isOut).join(', ');
   if (area === 'out') {
     if (tool === 'OTE' || tool === 'OTL' || tool === 'OTU') { list.splice(idx, 0, tool === 'OTE' ? mkCoil(sc().coilTags.length === 1 ? sc().coilTags[0] : '') : mkLatch(tool, sc().coilTags.length === 1 ? sc().coilTags[0] : '')); trig = 'place_coil'; }
-    else if (tool === 'TON') { list.splice(idx, 0, mkTimer(sc().timerTags[0] || 'T1', 1000, 'ms')); trig = 'ton'; }
+    else if (tool === 'TON' || tool === 'TOF') { list.splice(idx, 0, mkTimer(sc().timerTags[0] || 'T1', 1000, 'ms', tool)); trig = 'ton'; }
     else return toast('Only output instructions (' + (outNames === 'OTE, TON' ? 'OTE, TON' : outNames.replace(/, ([^,]*)$/, ' or $1')) + ') go in the output area at the right end of the rung.');
   } else {
     if (tool === 'OTE' || tool === 'OTL' || tool === 'OTU') return toast('Output coils go at the right end of the rung, in the output slot.');
-    if (tool === 'TON') return toast('Timers are outputs: drop the TON in the output slot at the right end of the rung.');
+    if (tool === 'TON' || tool === 'TOF') return toast('Timers are outputs: drop the ' + tool + ' in the output slot at the right end of the rung.');
     if (tool === 'BRANCH') {
       if (area === 'path') return toast('Nested branches aren\'t supported in this prototype — keep it flat.');
       list.splice(idx, 0, mkBranch()); trig = 'branch';
@@ -179,7 +179,7 @@ function renderOutput(c, list, idx, ctx) {
   const del = () => { list.splice(idx, 1); onProgramChange(); };
   if (c.kind === 'timer') {
     const svg = s('svg', { viewBox: '0 0 104 40', class: 'sym' });
-    const ttl = s('text', { x: 52, y: 17, class: 'ttl' }); ttl.textContent = 'TON';
+    const ttl = s('text', { x: 52, y: 17, class: 'ttl' }); ttl.textContent = c.type === 'TOF' ? 'TOF' : 'TON';
     const acc = s('text', { x: 52, y: 32, class: 'tacc-t' }); acc.textContent = 'ACC 0.0s';
     svg.append(s('line', { x1: 0, y1: 20, x2: 16, y2: 20, class: 'wl' }), s('line', { x1: 88, y1: 20, x2: 104, y2: 20, class: 'wr' }),
       s('rect', { x: 16, y: 3, width: 72, height: 34, rx: 6, class: 'tbox' }), ttl, acc);
@@ -210,7 +210,7 @@ function renderRung(r, i, prog, ctx) {
   outs.append(orail);
   r.outputs.forEach((c, k) => outs.append(h('div', { class: 'orow' }, renderOutput(c, r.outputs, k, ctx))));
   orail.style.height = Math.max(0, r.outputs.length - 1) * 76 + 'px';
-  const outsAvail = sc().palette.filter((t) => ['OTE', 'OTL', 'OTU', 'TON'].includes(t));
+  const outsAvail = sc().palette.filter((t) => ['OTE', 'OTL', 'OTU', 'TON', 'TOF'].includes(t));
   const pillText = outsAvail.length > 1 ? '+ output (' + outsAvail.join(' / ') + ')' : '+ output (OTE)';
   if (!r.outputs.length) {
     const o = h('div', { class: 'outslot' }, ctx.readonly ? null : h('span', { class: 'pill' }, pillText));
@@ -269,7 +269,8 @@ function renderEditor() {
 function firstTimer() { for (const r of program.rungs) for (const o of r.outputs) if (o.kind === 'timer') return o; return null; }
 function updateTimerRow(bits) {
   const t = firstTimer(), pre = t ? t.preset : null, acc = bits['T1.ACC'] || 0;
-  $('#tmrLabel').textContent = t ? 'TON · preset ' + fmtS(pre) + ' s' : 'TON · not placed yet';
+  const tn = t && t.type === 'TOF' ? 'TOF' : 'TON';
+  $('#tmrLabel').textContent = t ? tn + ' · preset ' + fmtS(pre) + ' s' : 'TON · not placed yet';
   $('#tmrAcc').textContent = fmtS(acc) + ' / ' + (pre == null ? '—' : fmtS(pre)) + ' s';
   $('#tmrFill').style.width = pre ? Math.min(100, (acc / pre) * 100) + '%' : '0%';
   $('.tmr').classList.toggle('dn', !!bits['T1.DN']);
@@ -506,6 +507,7 @@ function renderPalette() {
     OTL: ['coil', 'OTL', 'Output latch · sets the bit, it stays ON'],
     OTU: ['coil', 'OTU', 'Output unlatch · clears the bit'],
     TON: ['timer', 'TON', 'On-delay timer'],
+    TOF: ['timer', 'TOF', 'Off-delay timer'],
     BRANCH: ['branch', 'Branch', 'Parallel (OR) path']
   };
   const pal = $('#palette'); pal.replaceChildren();

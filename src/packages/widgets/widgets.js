@@ -35,7 +35,7 @@ const isStopTag = (tag, label) => /STOP/i.test((tag || '') + ' ' + (label || '')
 
 /* ---------- compact rung spec -> engine program ----------
    rung = { logic: [token | {or: [[token…], [token…]]}], outputs: [token] }
-   token = 'XIC:TAG' | 'XIO:TAG' | 'OTE:TAG' | 'OTL:TAG' | 'OTU:TAG' | 'TON:T1:3s' (or ms: 'TON:T1:500') */
+   token = 'XIC:TAG' | 'XIO:TAG' | 'OTE:TAG' | 'OTL:TAG' | 'OTU:TAG' | 'TON:T1:3s' (or ms: 'TON:T1:500') | 'TOF:T1:5s' */
 function parseTok(t) {
   const M = C().models;
   if (t && typeof t === 'object' && t.or) return M.mkBranch(t.or.map((path) => path.map(parseTok)));
@@ -43,7 +43,7 @@ function parseTok(t) {
   if (ins === 'XIC' || ins === 'XIO') return M.mkContact(ins, tag);
   if (ins === 'OTE') return M.mkCoil(tag);
   if (ins === 'OTL' || ins === 'OTU') return M.mkLatch(ins, tag);   // Lesson 7: latch / unlatch coils
-  if (ins === 'TON') { const s = /s$/.test(pre || ''); return M.mkTimer(tag, parseFloat(pre || '1000'), s ? 's' : 'ms'); }
+  if (ins === 'TON' || ins === 'TOF') { const s = /s$/.test(pre || ''); return M.mkTimer(tag, parseFloat(pre || '1000'), s ? 's' : 'ms', ins); }   // TOF: Lesson 10
   throw new Error('widgets: unknown instruction token "' + t + '"');
 }
 function buildProgram(rungs) {
