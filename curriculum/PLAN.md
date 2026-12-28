@@ -18,7 +18,7 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 | 7 | 2026-12-19 | Latch & unlatch (OTL/OTU) vs seal-in | `l7-alarm` — OTL/OTU alarm with reset | **OTL/OTU** in engine + palette | **done** |
 | 8 | 2026-12-22 | Internal bits, memory & the one-coil rule | `l8-run-request` — RUN_REQ memory bit drives MOTOR and GREEN_LAMP | internal-bit rows in dynamic I/O (done) | **done** |
 | 9 | 2026-12-25 | Timers I: TON on-delay | `l9-delay-lamp` — lamp on 3 s after a switch | — (TON exists; added `waitFor` in `registry.js`, live timer row for dynamic scenarios) | **done** |
-| 10 | 2026-12-28 | Timers II: TOF off-delay | `l10-*` — fan runs 5 s after heater stops | **TOF** in engine | planned |
+| 10 | 2026-12-28 | Timers II: TOF off-delay | `l10-fan-rundown` — fan runs 5 s after heater stops | **TOF** in engine | **done** |
 | 11 | 2026-12-31 | Timers III: RTO retentive timer & RES | `l11-*` — runtime counter with reset | **RTO + RES** in engine | planned |
 | 12 | 2027-01-03 | Project: conveyor start warning horn | **`horn`** (existing scenario 2) | — | planned |
 | 13 | 2027-01-06 | Counters: CTU, CTD and RES | `l13-*` — count 5 boxes, then stop | **CTU/CTD** (+ edge detect) | planned |
@@ -113,9 +113,10 @@ Status key: **done** = built, tested, in `src/content/lessons/manifest.js` with 
 **Quiz:** 8 questions (7 to pass): TON symbol, TON meaning, EN+TT mid-count, run-Q on T1.DN (counting), run-Q on T1.TT (counting), run-Q on T1.DN (done), reset rule, time-base math (3 s ÷ 0.01 s = 300).
 **Build:** `l9-delay-lamp` — switch ON → lamp after 3 s (`waitFor` 2.5–3.5 s check); switch OFF → lamp off immediately and `T1.ACC = 0`. Broken demo uses `T1.EN` instead of `T1.DN`.
 
-## Lesson 10 — Timers II: TOF off-delay · 2026-12-28 · planned
+## Lesson 10 — Timers II: TOF off-delay · 2026-12-28 · **done**
 **Engine first:** TOF (DN true while rung true and for PRE after it goes false).
 **Build:** `l10-fan-rundown` — HEATER switch; FAN runs while heater on and 5 s after.
+**Built 2026-12-28.** TOF added to `engine.js` (`mkTimer(..., type)`, `evalTimer` off-delay branch; DN off at power-up until the rung has been true once; turning the rung true again resets ACC), `parseTok` (`TOF:T1:5s`), simulator timer drawing, palette chip, placement and live timer-row label. 14 slides: welcome fan run-down · why a TON cannot do it · TOF symbol · DN turns on at once · the off-delay · ACC + `timer-preset` calculator · EN · TT · after the run-down (XIO DN) · restart · static SVG timing diagram · TON-or-TOF choice · common mistakes (flip DN to XIO) · recap. Quiz 8 (7 to pass). Build `l10-fan-rundown` (HEATER_SW, TOF T1 5 s, T1.DN → FAN; 5 checks incl. `waitFor` fan-stop timing and restart); broken demo uses a TON. Tags: `HEATER_SW`, `FAN`. New glossary terms: off-delay, run-down. `tests/react-port.test.cjs` deep-link case for the not-ready lesson moved from `#lesson/10` to `#lesson/11`, plus L9/L10 deep-link cases.
 
 ## Lesson 11 — Timers III: RTO retentive timer & RES · 2026-12-31 · planned
 **Engine first:** RTO (holds ACC when rung false) + RES coil (clears timer/counter).

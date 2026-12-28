@@ -145,7 +145,7 @@ rungs: [
 ]
 ```
 
-Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `OTL:TAG`, `OTU:TAG`, `TON:Tn:<preset>`, branch `{ or: [[…], […]] }` (one level, no nesting). Timer bits usable as contacts: `T1.EN`, `T1.TT`, `T1.DN`. An empty `logic: []` = rung with no conditions (always true in RUN). New instructions (TOF, RTO, CTU, CTD, RES, ONS, compares) need engine work first — see PLAN.md “Engine work rule”, then add the token to `parseTok` in `src/packages/widgets/widgets.js` and document it here.
+Tokens supported today: `XIC:TAG`, `XIO:TAG`, `OTE:TAG`, `OTL:TAG`, `OTU:TAG`, `TON:Tn:<preset>`, branch `{ or: [[…], […]] }` (one level, no nesting). TOF token (Lesson 10): `TOF:Tn:<preset>`, e.g. `TOF:T1:5s`. Timer bits usable as contacts: `T1.EN`, `T1.TT`, `T1.DN`. An empty `logic: []` = rung with no conditions (always true in RUN). New instructions (RTO, CTU, CTD, RES, ONS, compares) need engine work first — see PLAN.md “Engine work rule”, then add the token to `parseTok` in `src/packages/widgets/widgets.js` and document it here.
 
 ### 5.2 `ladder` — live rung(s)
 
