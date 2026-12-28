@@ -23,7 +23,7 @@ export const LESSON_MANIFEST = [
     title: 'Internal bits, memory & the one-coil rule', summary: 'Bits with no wires, notes-to-self like RUN_REQ, and the double-coil bug.' },
   { n: 9,  id: 'lesson-09', date: '2026-12-25', status: 'ready',   file: 'lesson-09.js', build: 'l9-delay-lamp',
     title: 'Timers I: TON on-delay', summary: 'PRE, ACC, EN, TT and DN — wait a few seconds before doing something.' },
-  { n: 10, id: 'lesson-10', date: '2026-12-28', status: 'planned', file: null, build: null,
+  { n: 10, id: 'lesson-10', date: '2026-12-28', status: 'ready',   file: 'lesson-10.js', build: 'l10-fan-rundown',
     title: 'Timers II: TOF off-delay', summary: 'Keep something running for a while after the signal goes away.' },
   { n: 11, id: 'lesson-11', date: '2026-12-31', status: 'planned', file: null, build: null,
     title: 'Timers III: RTO retentive timer & RES', summary: 'A timer that remembers — runtime hours and maintenance reminders.' },

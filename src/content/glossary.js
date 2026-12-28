@@ -54,7 +54,7 @@ export const LADDER_GLOSSARY = [
     def: 'The PLC’s endless loop: 1) read all inputs, 2) solve the rungs top to bottom, left to right, 3) write all outputs. Then repeat.' },
   { id: 'scan-time', term: 'Scan time', cat: 'concept', lessons: [1],
     def: 'How long one trip around the scan takes — usually a few milliseconds. This trainer uses 50 ms so you can see it.' },
-  { id: 'ms', term: 'ms', expand: 'millisecond', aka: ['milliseconds'], cat: 'abbr', lessons: [1, 9],
+  { id: 'ms', term: 'ms', expand: 'millisecond', aka: ['milliseconds'], cat: 'abbr', lessons: [1, 9, 10],
     def: 'One thousandth of a second. 1000 ms = 1 s.' },
 
   /* ---------- ladder structure ---------- */
@@ -92,9 +92,9 @@ export const LADDER_GLOSSARY = [
     def: 'A coil ‑(L)‑ that turns its bit ON and leaves it ON, even after the rung goes FALSE. Only an OTU (unlatch) turns it back off.' },
   { id: 'otu', term: 'OTU', expand: 'Output Unlatch', aka: ['unlatch coil', 'reset coil'], cat: 'symbol', symbol: 'OTU', lessons: [7],
     def: 'A coil ‑(U)‑ that turns a latched bit OFF when its rung is TRUE. Used together with OTL.' },
-  { id: 'ton', term: 'TON', expand: 'Timer On-Delay', aka: ['on-delay timer'], cat: 'symbol', symbol: 'TON', lessons: [9],
+  { id: 'ton', term: 'TON', expand: 'Timer On-Delay', aka: ['on-delay timer'], cat: 'symbol', symbol: 'TON', lessons: [9, 10],
     def: 'A timer box. While its rung stays TRUE it counts up; when the count reaches the preset, its DN (done) bit turns on. If the rung goes FALSE it resets to 0.' },
-  { id: 'tof', term: 'TOF', expand: 'Timer Off-Delay', aka: ['off-delay timer'], cat: 'symbol', symbol: 'TOF', lessons: [], planned: 10,
+  { id: 'tof', term: 'TOF', expand: 'Timer Off-Delay', aka: ['off-delay timer'], cat: 'symbol', symbol: 'TOF', lessons: [10],
     def: 'A timer that keeps its DN bit ON for a while AFTER its rung goes FALSE — handy for “run the fan 30 s after the heater stops”.' },
   { id: 'rto', term: 'RTO', expand: 'Retentive Timer On', aka: ['retentive timer'], cat: 'symbol', symbol: 'RTO', lessons: [], planned: 11,
     def: 'A timer that remembers its time when the rung goes FALSE and continues later. It only goes back to 0 with a RES instruction.' },
@@ -110,15 +110,15 @@ export const LADDER_GLOSSARY = [
     def: 'Compare boxes that act like contacts: they pass power when a number comparison is true, e.g. GRT: tank level > 80.' },
 
   /* ---------- timer parts (used by the warning-horn scenario) ---------- */
-  { id: 'pre', term: 'PRE', expand: 'Preset', cat: 'abbr', lessons: [9],
+  { id: 'pre', term: 'PRE', expand: 'Preset', cat: 'abbr', lessons: [9, 10],
     def: 'The target value of a timer or counter, e.g. 3 seconds or 10 parts.' },
-  { id: 'acc', term: 'ACC', expand: 'Accumulated value', aka: ['accumulator'], cat: 'abbr', lessons: [9],
+  { id: 'acc', term: 'ACC', expand: 'Accumulated value', aka: ['accumulator'], cat: 'abbr', lessons: [9, 10],
     def: 'The current value of a timer or counter — how much time has gone by, or how many counts so far.' },
-  { id: 'en', term: 'EN', expand: 'Enable bit', cat: 'abbr', lessons: [9],
+  { id: 'en', term: 'EN', expand: 'Enable bit', cat: 'abbr', lessons: [9, 10],
     def: 'Timer/counter bit that is ON while the instruction’s rung is TRUE.' },
-  { id: 'tt', term: 'TT', expand: 'Timer Timing bit', cat: 'abbr', lessons: [9],
+  { id: 'tt', term: 'TT', expand: 'Timer Timing bit', cat: 'abbr', lessons: [9, 10],
     def: 'Timer bit that is ON while the timer is counting (rung TRUE but not done yet). Great for a warning horn.' },
-  { id: 'dn', term: 'DN', expand: 'Done bit', cat: 'abbr', lessons: [9],
+  { id: 'dn', term: 'DN', expand: 'Done bit', cat: 'abbr', lessons: [9, 10],
     def: 'Timer/counter bit that turns ON when ACC reaches PRE — “the time is up” or “we hit the count”.' },
 
   /* ---------- field devices ---------- */
@@ -285,10 +285,15 @@ export const LADDER_GLOSSARY = [
   { id: 'lint', term: 'Lint check', aka: ['lint', 'lint warning', 'static check'], cat: 'concept', lessons: [8],
     def: 'An automatic check of your ladder program that flags risky patterns — like double coils, missing tags or empty branch paths — before you run the machine.' },
 
-  { id: 'timing-diagram', term: 'Timing diagram', aka: ['timing chart'], cat: 'concept', lessons: [9],
+  { id: 'timing-diagram', term: 'Timing diagram', aka: ['timing chart'], cat: 'concept', lessons: [9, 10],
     def: 'A left-to-right chart showing signals stacked over time. High means ON (1); low means OFF (0). It lets you see a delay at a glance.' },
-  { id: 'time-base', term: 'Time base', aka: ['timebase'], cat: 'concept', lessons: [9],
+  { id: 'time-base', term: 'Time base', aka: ['timebase'], cat: 'concept', lessons: [9, 10],
     def: 'How much real time one timer count equals — commonly 0.001 s (1 ms) or 0.01 s (10 ms). Wait time = PRE × time base.' },
+
+  { id: 'off-delay', term: 'Off-delay', aka: ['off delay', 'delay off', 'turn-off delay'], cat: 'concept', lessons: [10],
+    def: 'A delay that happens when a signal turns OFF. The output stays ON for a set time after the signal goes away, then turns OFF.' },
+  { id: 'run-down', term: 'Run-down', aka: ['rundown', 'run-on', 'cool-down run', 'fan run-down'], cat: 'concept', lessons: [10],
+    def: 'Keeping a fan, pump or motor running for a short time after the machine it serves stops, for example a cooling fan that runs 5 s after a heater turns off. Often done with an off-delay timer (TOF).' },
 
   { id: 'simulator', term: 'Simulator', aka: ['sim'], cat: 'concept', lessons: [1],
     def: 'This trainer’s pretend PLC and machine. Same ideas as a real PLC, but nothing can get hurt.' }
