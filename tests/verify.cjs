@@ -656,6 +656,69 @@ const runQuiz = async (pg, rights, shotAt) => {
     ok(R.dupLint, 'engine: default lint flags duplicate OTE coils (double coil)');
   }
 
+  console.log('\n--- Engine: RTO retentive timer + RES (Lesson 11) ---');
+  {
+    const R = await lpg.evaluate(() => {
+      const C = window.LadderCore, W = window.LadderWidgets, out = {};
+      const p = W.buildProgram([
+        { logic: ['XIC:MOTOR_RUN'], outputs: ['RTO:T1:1s'] },
+        { logic: ['XIC:RESET_PB'], outputs: ['RES:T1'] },
+        { logic: ['XIC:T1.DN'], outputs: ['OTE:SERVICE_LAMP'] },
+        { logic: ['XIC:MOTOR_RUN'], outputs: ['TON:T2:1000'] },
+        { logic: ['XIC:MOTOR_RUN'], outputs: ['TOF:T3:500'] }
+      ]);
+      let b = C.newBits();
+      const run = (n) => { let P; for (let i = 0; i < n; i++) P = C.scanProgram(p, b, 50); return P; };
+      out.tokens = p.rungs[0].outputs[0].type === 'RTO' && p.rungs[0].outputs[0].preset === 1000 &&
+        p.rungs[1].outputs[0].kind === 'coil' && p.rungs[1].outputs[0].type === 'RES' &&
+        W.buildProgram([{ logic: [], outputs: ['RTO:T1:250'] }]).rungs[0].outputs[0].preset === 250 &&
+        C.analyze && true;
+      run(4); out.idle = !b['T1.ACC'] && !b['T1.DN'] && !b.SERVICE_LAMP;
+      b.MOTOR_RUN = true; run(8);
+      out.count = b['T1.ACC'] === 400 && b['T1.EN'] && b['T1.TT'] && !b['T1.DN'];
+      b.MOTOR_RUN = false; run(10);
+      out.pause = b['T1.ACC'] === 400 && !b['T1.EN'] && !b['T1.TT'] && !b['T1.DN'];
+      out.legacy = b['T2.ACC'] === 0 && b['T3.DN'] === false;
+      b = C.stopBits(p, b, C.newBits());
+      out.stopPartial = b['T1.ACC'] === 400 && !b['T1.DN'];
+      b.MOTOR_RUN = true; run(11);
+      out.resume = b['T1.ACC'] === 950 && !b['T1.DN'];
+      run(1);
+      out.done = b['T1.ACC'] === 1000 && b['T1.DN'] && !b['T1.TT'] && b.SERVICE_LAMP;
+      run(10);
+      b.MOTOR_RUN = false; run(2);
+      out.hold = b['T1.ACC'] === 1000 && b['T1.DN'] && b.SERVICE_LAMP;
+      b = C.stopBits(p, b, C.newBits());
+      out.stopDone = b['T1.ACC'] === 1000 && b['T1.DN'] && !b.SERVICE_LAMP;
+      b.MOTOR_RUN = true; b.RESET_PB = true;
+      const P = run(1);
+      out.reset = b['T1.ACC'] === 0 && !b['T1.DN'] && !b['T1.EN'] && !b['T1.TT'] && !b.SERVICE_LAMP &&
+        P.nodes[p.rungs[0].outputs[0].id].acc === 0;
+      out.other = b['T2.ACC'] === 50 && b['T3.DN'] === true;
+      b.RESET_PB = false; run(2);
+      out.restart = b['T1.ACC'] === 100;
+      const counter = W.buildProgram([{ logic: ['XIC:RESET_PB'], outputs: ['RES:C1'] }]);
+      const cb = C.newBits(); Object.assign(cb, { RESET_PB: false, 'C1.ACC': 5, 'C1.DN': true });
+      C.scanProgram(counter, cb, 50); const unchanged = cb['C1.ACC'] === 5;
+      cb.RESET_PB = true; C.scanProgram(counter, cb, 50);
+      out.counter = unchanged && cb['C1.ACC'] === 0 && cb['C1.DN'] === false;
+      const A = window.LadderTrainer.analyze(p);
+      out.analysis = A.timers[0].type === 'RTO' && A.coils.some((c) => c.type === 'RES');
+      delete out.tokens; 
+      out.token = p.rungs[0].outputs[0].type === 'RTO' && p.rungs[0].outputs[0].preset === 1000 &&
+        p.rungs[1].outputs[0].kind === 'coil' && p.rungs[1].outputs[0].type === 'RES' &&
+        W.buildProgram([{ logic: [], outputs: ['RTO:T1:250'] }]).rungs[0].outputs[0].preset === 250;
+      return out;
+    });
+    ok(R.token && R.analysis, 'engine: RTO (s and ms) and RES tokens parse, and analysis keeps their types');
+    ok(R.idle && R.count && R.pause, 'engine: RTO counts while true and holds ACC while false');
+    ok(R.resume && R.done && R.hold, 'engine: RTO resumes, stops at PRE, and DN stays on after the rung goes false');
+    ok(R.stopPartial && R.stopDone, 'engine: RTO keeps ACC and DN across PLC STOP');
+    ok(R.reset && R.other && R.restart, 'engine: RES clears only its named timer, and counting restarts from 0');
+    ok(R.counter, 'engine: RES leaves values unchanged when false and clears a counter');
+    ok(R.legacy, 'engine: TON still clears when false and TOF still turns off after its delay');
+  }
+
   console.log('\n--- Lessons: per-lesson checks (generic pattern, every ready lesson) ---');
   for (const n of readyNs) {
     await checkLesson({ page: lpg, ok, url, shots, path }, n);

@@ -42,7 +42,8 @@ const SETTLE_SCANS = 4;           // default scans per test step (200 ms)
    coil    = {kind:'coil',type:'OTE'|'OTL'|'OTU',tag}
            OTL (Output Latch): rung TRUE -> bit 1; rung FALSE -> unchanged.  OTU (Output Unlatch): rung TRUE -> bit 0; rung FALSE -> unchanged.
            Bits latched by OTL/OTU are RETENTIVE: they keep their value across a PLC STOP -> RUN / power cycle (see retentiveTags).
-   timer   = {kind:'timer',type:'TON',tag:'T1',preset:<ms>,unit:'ms'|'s'}
+   timer   = {kind:'timer',type:'TON'|'TOF'|'RTO',tag:'T1',preset:<ms>,unit:'ms'|'s'}
+           RTO (Lesson 11): holds ACC and DN when its rung goes FALSE. RES coil: clears the named timer or counter.
    Timer bits are addressable as contacts: T1.EN  T1.TT  T1.DN (ACC is shown live).
    --------------------------------------------------------------------- */
 let uid = 0;
@@ -51,8 +52,10 @@ const mkContact = (type, tag) => ({ id: nid('n'), kind: 'contact', type, tag: ta
 const mkCoil = (tag) => ({ id: nid('n'), kind: 'coil', type: 'OTE', tag: tag || '' });
 const mkLatch = (type, tag) => ({ id: nid('n'), kind: 'coil', type: type === 'OTU' ? 'OTU' : 'OTL', tag: tag || '' });   // Lesson 7: OTL / OTU
 const isLatch = (c) => c && c.kind === 'coil' && (c.type === 'OTL' || c.type === 'OTU');
-/* type: 'TON' (on-delay, default) or 'TOF' (off-delay, Lesson 10). */
-const mkTimer = (tag, preset, unit, type) => ({ id: nid('n'), kind: 'timer', type: type === 'TOF' ? 'TOF' : 'TON', tag: tag || '',
+const mkReset = (tag) => ({ id: nid('n'), kind: 'coil', type: 'RES', tag: tag || '' });   // Lesson 11: RES
+const timerType = (type) => type === 'TOF' || type === 'RTO' ? type : 'TON';
+/* type: 'TON' (on-delay, default), 'TOF' (off-delay, Lesson 10) or 'RTO' (retentive on-delay, Lesson 11). */
+const mkTimer = (tag, preset, unit, type) => ({ id: nid('n'), kind: 'timer', type: timerType(type), tag: tag || '',
   preset: preset == null ? 1000 : (unit === 's' ? preset * 1000 : preset), unit: unit || 's' });
 const mkBranch = (paths) => ({ id: nid('b'), kind: 'branch',
   paths: (paths || [[], []]).map((nodes) => ({ id: nid('p'), nodes })) });
@@ -62,7 +65,7 @@ const XIC = (t) => mkContact('XIC', t), XIO = (t) => mkContact('XIO', t);
 
 function serializeProgram(program) {  // plain JSON without internal ids — what an LLM tutor receives
   const sc = (n) => n.kind === 'branch' ? { branch: n.paths.map((p) => p.nodes.map(sc)) }
-    : n.kind === 'timer' ? { type: n.type === 'TOF' ? 'TOF' : 'TON', tag: n.tag || null, preset_ms: n.preset }
+    : n.kind === 'timer' ? { type: timerType(n.type), tag: n.tag || null, preset_ms: n.preset }
     : { type: n.type, tag: n.tag || null };
   return { rungs: program.rungs.map((r, i) => ({ rung: i + 1, logic: r.logic.map(sc), outputs: r.outputs.map(sc) })) };
 }
@@ -131,6 +134,11 @@ function evalTimer(t, en, bits, dt, P) {
       acc = Math.min(t.preset, acc + dt);
       dn = acc < t.preset; tt = dn;
     } else { dn = false; tt = false; }                        // never started, or already timed out
+  } else if (t.type === 'RTO') {
+    /* RTO (Lesson 11): counts while the rung is TRUE. When FALSE it holds ACC and DN. Only RES clears them. */
+    if (en) { acc = Math.min(t.preset, acc + dt); dn = acc >= t.preset; }
+    else dn = !!bits[nm + '.DN'];
+    tt = en && !dn;
   } else {
     acc = en ? Math.min(t.preset, acc + dt) : 0;          // TON: accumulates while EN, resets when EN drops
     dn = en && acc >= t.preset; tt = en && !dn;
@@ -141,14 +149,30 @@ function evalTimer(t, en, bits, dt, P) {
 function scanProgram(program, bits, dt) {
   dt = dt == null ? SCAN_MS : dt;
   const P = { nodes: {}, series: {}, rungs: {} };
+  let reset = null;
   for (const r of program.rungs) {
     const out = evalSeries(r.logic, true, bits, P, r.id + ':logic');
     P.rungs[r.id] = { out };
     for (const c of r.outputs) {
       if (c.kind === 'timer') evalTimer(c, out, bits, dt, P);
+      else if (c.type === 'RES') {                         // reset timer/counter on TRUE; does nothing on FALSE
+        if (c.tag && out) {
+          bits[c.tag + '.ACC'] = 0; bits[c.tag + '.EN'] = false; bits[c.tag + '.TT'] = false; bits[c.tag + '.DN'] = false;
+          (reset || (reset = new Set())).add(c.tag);
+        }
+        P.nodes[c.id] = { in: out, out };
+      }
       else if (c.type === 'OTL') { if (c.tag && out) bits[c.tag] = true; P.nodes[c.id] = { in: out, out }; }    // latch: set on TRUE, hold on FALSE
       else if (c.type === 'OTU') { if (c.tag && out) bits[c.tag] = false; P.nodes[c.id] = { in: out, out }; }   // unlatch: clear on TRUE, hold on FALSE
       else { if (c.tag) bits[c.tag] = out; P.nodes[c.id] = { in: out, out }; }
+    }
+  }
+  if (reset) {                                             // show the final values of a timer cleared by a later RES
+    for (const r of program.rungs) for (const c of r.outputs) {
+      if (c.kind === 'timer' && reset.has(c.tag) && P.nodes[c.id]) {
+        const p = P.nodes[c.id];
+        p.acc = bits[c.tag + '.ACC'] || 0; p.dn = !!bits[c.tag + '.DN']; p.tt = !!bits[c.tag + '.TT'];
+      }
     }
   }
   return P;
@@ -169,7 +193,25 @@ function retentiveTags(program) {
 function stopBits(program, bits, fresh) {
   fresh = fresh || newBits();
   for (const t of retentiveTags(program)) if (t in bits) fresh[t] = !!bits[t];
+  for (const r of (program && program.rungs) || []) for (const c of r.outputs) {   // Lesson 11: RTO keeps ACC and DN
+    if (c.kind === 'timer' && c.type === 'RTO' && c.tag) {
+      fresh[c.tag + '.ACC'] = bits[c.tag + '.ACC'] || 0;
+      fresh[c.tag + '.DN'] = !!bits[c.tag + '.DN'];
+      fresh[c.tag + '.EN'] = false; fresh[c.tag + '.TT'] = false;
+    }
+  }
   return fresh;
+}
+/* Display of retained RTO values while the PLC is stopped. Returns null for programs without an RTO. */
+function stoppedTimerPower(program, bits) {
+  let P = null;
+  for (const r of (program && program.rungs) || []) for (const c of r.outputs) {
+    if (c.kind === 'timer' && c.type === 'RTO' && c.tag) {
+      P = P || { nodes: {}, series: {}, rungs: {}, stopped: true };
+      P.nodes[c.id] = { in: false, out: false, acc: bits[c.tag + '.ACC'] || 0, pre: c.preset, dn: !!bits[c.tag + '.DN'], tt: false };
+    }
+  }
+  return P;
 }
 function stepPLC(program, bits, phys, n, scn) {
   let P;
@@ -203,7 +245,7 @@ function analyze(program) {
       }
     }
     for (const c of r.outputs) {
-      if (c.kind === 'timer') a.timers.push({ tag: c.tag, preset: c.preset, rung: ri, type: c.type === 'TOF' ? 'TOF' : 'TON' });
+      if (c.kind === 'timer') a.timers.push({ tag: c.tag, preset: c.preset, rung: ri, type: timerType(c.type) });
       else a.coils.push({ tag: c.tag, rung: ri, type: c.type || 'OTE' });
       info.outs.push({ kind: c.kind, tag: c.tag });
       if (!c.tag) a.unassigned++;
@@ -673,5 +715,5 @@ function gradeSync(program, scId) {
 
 
 export {
-  nid, LLM_CONFIG, TUTOR_SYSTEM_PROMPT, SCAN_MS, SETTLE_SCANS, mkContact, mkCoil, mkLatch, isLatch, retentiveTags, stopBits, mkTimer, mkBranch, mkRung, emptyProgram, XIC, XIO, serializeProgram, newPhys, EXTRA_BITS, newBits, applyPhys, evalNode, scanProgram, stepPLC, analyze, E, S, code, solutionSeal, brokenSeal, solutionHorn, brokenHorn, SCENARIOS, SCENARIO_ORDER, registerScenario, valText, runChecks, ruleBasedFeedback, getTutorFeedback, gradeSync, WARN_MS
+  nid, LLM_CONFIG, TUTOR_SYSTEM_PROMPT, SCAN_MS, SETTLE_SCANS, mkContact, mkCoil, mkLatch, isLatch, retentiveTags, stopBits, mkTimer, mkReset, stoppedTimerPower, mkBranch, mkRung, emptyProgram, XIC, XIO, serializeProgram, newPhys, EXTRA_BITS, newBits, applyPhys, evalNode, scanProgram, stepPLC, analyze, E, S, code, solutionSeal, brokenSeal, solutionHorn, brokenHorn, SCENARIOS, SCENARIO_ORDER, registerScenario, valText, runChecks, ruleBasedFeedback, getTutorFeedback, gradeSync, WARN_MS
 };

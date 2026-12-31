@@ -4,7 +4,7 @@
    CORE.hooks.{tip,onScenario,onGraded,onReady,ownsHash} and CORE.lessonCtx. */
 import {
   nid, LLM_CONFIG, SCAN_MS, SETTLE_SCANS, mkContact, mkCoil, mkTimer, mkBranch, mkRung, emptyProgram, XIC, XIO, serializeProgram,
-  newPhys, newBits, applyPhys, scanProgram, stepPLC, analyze, mkLatch, stopBits, retentiveTags, E, S, solutionSeal, brokenSeal, solutionHorn, brokenHorn,
+  newPhys, newBits, applyPhys, scanProgram, stepPLC, analyze, mkLatch, mkReset, stoppedTimerPower, stopBits, retentiveTags, E, S, solutionSeal, brokenSeal, solutionHorn, brokenHorn,
   SCENARIOS, SCENARIO_ORDER, registerScenario, runChecks, ruleBasedFeedback, getTutorFeedback, gradeSync, engineState
 } from '../packages/ladder-core/engine.js';
 
@@ -42,14 +42,14 @@ function symbolSVG(kind, type) {
     svg.append(s('circle', { cx: 42, cy: 20, r: 13, class: 'lamp-c' }),
       s('line', { x1: 0, y1: 20, x2: 31, y2: 20, class: 'wl' }), s('line', { x1: 53, y1: 20, x2: 84, y2: 20, class: 'wr' }),
       s('path', { d: 'M 35 6 Q 22 20 35 34', class: 'bar' }), s('path', { d: 'M 49 6 Q 62 20 49 34', class: 'bar' }));
-    if (type === 'OTL' || type === 'OTU') {   // Lesson 7: latch ‑(L)‑ / unlatch ‑(U)‑ coil
-      const t = s('text', { x: 42, y: 25, 'text-anchor': 'middle', fill: '#cfe6ff', 'font-size': 13, 'font-weight': 700, 'font-family': 'ui-monospace,monospace', stroke: 'none', class: 'coil-letter' });
-      t.textContent = type === 'OTL' ? 'L' : 'U';
+    if (type === 'OTL' || type === 'OTU' || type === 'RES') {   // Lesson 7: latch ‑(L)‑ / unlatch ‑(U)‑ coil; Lesson 11: ‑(RES)‑
+      const t = s('text', { x: 42, y: type === 'RES' ? 24 : 25, 'text-anchor': 'middle', fill: '#cfe6ff', 'font-size': type === 'RES' ? 9 : 13, 'font-weight': 700, 'font-family': 'ui-monospace,monospace', stroke: 'none', class: 'coil-letter' });
+      t.textContent = type === 'RES' ? 'RES' : type === 'OTL' ? 'L' : 'U';
       svg.append(t);
     }
   } else if (kind === 'timer') {
     const t = s('text', { x: 42, y: 25, 'text-anchor': 'middle', fill: '#cfe6ff', 'font-size': 13, 'font-weight': 700, 'font-family': 'ui-monospace,monospace', stroke: 'none' });
-    t.textContent = type === 'TOF' ? 'TOF' : 'TON';
+    t.textContent = type === 'TOF' || type === 'RTO' ? type : 'TON';
     svg.append(s('line', { x1: 0, y1: 20, x2: 14, y2: 20, class: 'wl' }), s('line', { x1: 70, y1: 20, x2: 84, y2: 20, class: 'wr' }),
       s('rect', { x: 14, y: 4, width: 56, height: 32, rx: 5, class: 'bar' }), t);
   } else { // branch icon
@@ -96,15 +96,16 @@ function setArmed(tool) {
 }
 function insertInto(list, idx, area, tool) {
   let trig = 'place_contact';
-  const isOut = (t) => t === 'OTE' || t === 'OTL' || t === 'OTU' || t === 'TON' || t === 'TOF';
+  const isOut = (t) => t === 'OTE' || t === 'OTL' || t === 'OTU' || t === 'RES' || t === 'TON' || t === 'TOF' || t === 'RTO';
   const outNames = sc().palette.filter(isOut).join(', ');
   if (area === 'out') {
     if (tool === 'OTE' || tool === 'OTL' || tool === 'OTU') { list.splice(idx, 0, tool === 'OTE' ? mkCoil(sc().coilTags.length === 1 ? sc().coilTags[0] : '') : mkLatch(tool, sc().coilTags.length === 1 ? sc().coilTags[0] : '')); trig = 'place_coil'; }
-    else if (tool === 'TON' || tool === 'TOF') { list.splice(idx, 0, mkTimer(sc().timerTags[0] || 'T1', 1000, 'ms', tool)); trig = 'ton'; }
+    else if (tool === 'RES') { list.splice(idx, 0, mkReset((sc().timerTags || [])[0] || (sc().counterTags || [])[0] || 'T1')); trig = 'place_coil'; }
+    else if (tool === 'TON' || tool === 'TOF' || tool === 'RTO') { list.splice(idx, 0, mkTimer(sc().timerTags[0] || 'T1', 1000, 'ms', tool)); trig = 'ton'; }
     else return toast('Only output instructions (' + (outNames === 'OTE, TON' ? 'OTE, TON' : outNames.replace(/, ([^,]*)$/, ' or $1')) + ') go in the output area at the right end of the rung.');
   } else {
-    if (tool === 'OTE' || tool === 'OTL' || tool === 'OTU') return toast('Output coils go at the right end of the rung, in the output slot.');
-    if (tool === 'TON' || tool === 'TOF') return toast('Timers are outputs: drop the ' + tool + ' in the output slot at the right end of the rung.');
+    if (tool === 'OTE' || tool === 'OTL' || tool === 'OTU' || tool === 'RES') return toast('Output coils go at the right end of the rung, in the output slot.');
+    if (tool === 'TON' || tool === 'TOF' || tool === 'RTO') return toast('Timers are outputs: drop the ' + tool + ' in the output slot at the right end of the rung.');
     if (tool === 'BRANCH') {
       if (area === 'path') return toast('Nested branches aren\'t supported in this prototype — keep it flat.');
       list.splice(idx, 0, mkBranch()); trig = 'branch';
@@ -179,7 +180,7 @@ function renderOutput(c, list, idx, ctx) {
   const del = () => { list.splice(idx, 1); onProgramChange(); };
   if (c.kind === 'timer') {
     const svg = s('svg', { viewBox: '0 0 104 40', class: 'sym' });
-    const ttl = s('text', { x: 52, y: 17, class: 'ttl' }); ttl.textContent = c.type === 'TOF' ? 'TOF' : 'TON';
+    const ttl = s('text', { x: 52, y: 17, class: 'ttl' }); ttl.textContent = c.type === 'TOF' || c.type === 'RTO' ? c.type : 'TON';
     const acc = s('text', { x: 52, y: 32, class: 'tacc-t' }); acc.textContent = 'ACC 0.0s';
     svg.append(s('line', { x1: 0, y1: 20, x2: 16, y2: 20, class: 'wl' }), s('line', { x1: 88, y1: 20, x2: 104, y2: 20, class: 'wr' }),
       s('rect', { x: 16, y: 3, width: 72, height: 34, rx: 6, class: 'tbox' }), ttl, acc);
@@ -197,7 +198,7 @@ function renderOutput(c, list, idx, ctx) {
     return el;
   }
   const svg = symbolSVG('coil', c.type);
-  const el = h('div', { class: 'cell coil' + (c.type === 'OTL' || c.type === 'OTU' ? ' latch' : ''), 'data-id': c.id, 'data-type': c.type || 'OTE' }, tagSelect(c, sc().coilTags, ctx), svg, h('div', { class: 'instr' }, c.type || 'OTE'));
+  const el = h('div', { class: 'cell coil' + (c.type === 'OTL' || c.type === 'OTU' ? ' latch' : ''), 'data-id': c.id, 'data-type': c.type || 'OTE' }, tagSelect(c, c.type === 'RES' ? [...(sc().timerTags || []), ...(sc().counterTags || [])] : sc().coilTags, ctx), svg, h('div', { class: 'instr' }, c.type || 'OTE'));
   if (!ctx.readonly) el.append(h('button', { class: 'del', type: 'button', title: 'Remove', onclick: del }, '×'));
   ctx.refs.nodes[c.id] = { el };
   return el;
@@ -210,7 +211,7 @@ function renderRung(r, i, prog, ctx) {
   outs.append(orail);
   r.outputs.forEach((c, k) => outs.append(h('div', { class: 'orow' }, renderOutput(c, r.outputs, k, ctx))));
   orail.style.height = Math.max(0, r.outputs.length - 1) * 76 + 'px';
-  const outsAvail = sc().palette.filter((t) => ['OTE', 'OTL', 'OTU', 'TON', 'TOF'].includes(t));
+  const outsAvail = sc().palette.filter((t) => ['OTE', 'OTL', 'OTU', 'RES', 'TON', 'TOF', 'RTO'].includes(t));
   const pillText = outsAvail.length > 1 ? '+ output (' + outsAvail.join(' / ') + ')' : '+ output (OTE)';
   if (!r.outputs.length) {
     const o = h('div', { class: 'outslot' }, ctx.readonly ? null : h('span', { class: 'pill' }, pillText));
@@ -254,14 +255,14 @@ function applyPower(ctx, P) {
   }
   for (const rid in R.rungs) {
     const ref = R.rungs[rid], p = P && P.rungs[rid];
-    sd(ref.rl, 'p', v01(P));
+    sd(ref.rl, 'p', v01(P && !P.stopped));
     sd(ref.orail, 'p', v01(p && p.out));
     if (ref.slotOut) sd(ref.slotOut, 'p', v01(p && p.out));
   }
 }
 function renderEditor() {
   renderRungs($('#rungs'), program, mainCtx);
-  applyPower(mainCtx, running && !replaying ? lastP : null);
+  applyPower(mainCtx, running && !replaying ? lastP : (!running && !replaying ? stoppedTimerPower(program, live.bits) : null));
   updateTimerRow(live.bits);
 }
 
@@ -269,8 +270,9 @@ function renderEditor() {
 function firstTimer() { for (const r of program.rungs) for (const o of r.outputs) if (o.kind === 'timer') return o; return null; }
 function updateTimerRow(bits) {
   const t = firstTimer(), pre = t ? t.preset : null, acc = bits['T1.ACC'] || 0;
-  const tn = t && t.type === 'TOF' ? 'TOF' : 'TON';
-  $('#tmrLabel').textContent = t ? tn + ' · preset ' + fmtS(pre) + ' s' : 'TON · not placed yet';
+  const tn = t && (t.type === 'TOF' || t.type === 'RTO') ? t.type : 'TON';
+  const emptyName = (sc().palette || []).includes('RTO') ? 'RTO' : 'TON';
+  $('#tmrLabel').textContent = t ? tn + ' · preset ' + fmtS(pre) + ' s' : emptyName + ' · not placed yet';
   $('#tmrAcc').textContent = fmtS(acc) + ' / ' + (pre == null ? '—' : fmtS(pre)) + ' s';
   $('#tmrFill').style.width = pre ? Math.min(100, (acc / pre) * 100) + '%' : '0%';
   $('.tmr').classList.toggle('dn', !!bits['T1.DN']);
@@ -380,7 +382,7 @@ function setRunning(on) {
   if (on) { scanTimer = setInterval(scanOnce, SCAN_MS); scanOnce(); }
   else {
     live.bits = stopBits(program, live.bits, newBits()); lastP = null; applyPhys(live.phys, live.bits);   // PLC in STOP: outputs, memory and timers cleared — except bits latched by OTL/OTU (retentive, Lesson 7)
-    if (!replaying) { applyPower(mainCtx, null); updateIO(live.bits, live.phys); }
+    if (!replaying) { applyPower(mainCtx, stoppedTimerPower(program, live.bits)); updateIO(live.bits, live.phys); }
     $('#scanInfo').textContent = 'Scan —';
   }
 }
@@ -508,6 +510,8 @@ function renderPalette() {
     OTU: ['coil', 'OTU', 'Output unlatch · clears the bit'],
     TON: ['timer', 'TON', 'On-delay timer'],
     TOF: ['timer', 'TOF', 'Off-delay timer'],
+    RTO: ['timer', 'RTO', 'Retentive timer · remembers its time'],
+    RES: ['coil', 'RES', 'Reset · clears a timer or counter'],
     BRANCH: ['branch', 'Branch', 'Parallel (OR) path']
   };
   const pal = $('#palette'); pal.replaceChildren();
@@ -624,7 +628,7 @@ export const LadderTrainer = {
 Object.assign(CORE, { $, $$, h, s, symbolSVG, renderRungs, applyPower, scanProgram, newBits, newPhys, applyPhys, stepPLC, SCAN_MS, SCENARIOS, SCENARIO_ORDER, toast, setScenario, getScenario: () => curId,
   registerScenario, runChecks, gradeSync, setRunning, isRunning: () => running, loadProgram: (p) => loadProgram(p), emptyProgram,
   dsl: { S, E, XIC, XIO, mkContact, mkCoil, mkTimer, mkBranch, mkRung },
-  models: { mkContact, mkCoil, mkLatch, mkTimer, mkBranch, mkRung }, stopBits, retentiveTags });
+  models: { mkContact, mkCoil, mkLatch, mkReset, mkTimer, mkBranch, mkRung }, stopBits, retentiveTags, stoppedTimerPower });
 
 
 export { CORE };

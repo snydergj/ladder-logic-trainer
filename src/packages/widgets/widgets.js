@@ -35,7 +35,7 @@ const isStopTag = (tag, label) => /STOP/i.test((tag || '') + ' ' + (label || '')
 
 /* ---------- compact rung spec -> engine program ----------
    rung = { logic: [token | {or: [[token…], [token…]]}], outputs: [token] }
-   token = 'XIC:TAG' | 'XIO:TAG' | 'OTE:TAG' | 'OTL:TAG' | 'OTU:TAG' | 'TON:T1:3s' (or ms: 'TON:T1:500') | 'TOF:T1:5s' */
+   token = 'XIC:TAG' | 'XIO:TAG' | 'OTE:TAG' | 'OTL:TAG' | 'OTU:TAG' | 'TON:T1:3s' (or ms: 'TON:T1:500') | 'TOF:T1:5s' | 'RTO:T1:10s' | 'RES:T1' */
 function parseTok(t) {
   const M = C().models;
   if (t && typeof t === 'object' && t.or) return M.mkBranch(t.or.map((path) => path.map(parseTok)));
@@ -43,7 +43,8 @@ function parseTok(t) {
   if (ins === 'XIC' || ins === 'XIO') return M.mkContact(ins, tag);
   if (ins === 'OTE') return M.mkCoil(tag);
   if (ins === 'OTL' || ins === 'OTU') return M.mkLatch(ins, tag);   // Lesson 7: latch / unlatch coils
-  if (ins === 'TON' || ins === 'TOF') { const s = /s$/.test(pre || ''); return M.mkTimer(tag, parseFloat(pre || '1000'), s ? 's' : 'ms', ins); }   // TOF: Lesson 10
+  if (ins === 'RES') return M.mkReset(tag);   // Lesson 11: reset timer/counter
+  if (ins === 'TON' || ins === 'TOF' || ins === 'RTO') { const s = /s$/.test(pre || ''); return M.mkTimer(tag, parseFloat(pre || '1000'), s ? 's' : 'ms', ins); }   // TOF: Lesson 10
   throw new Error('widgets: unknown instruction token "' + t + '"');
 }
 function buildProgram(rungs) {
@@ -56,7 +57,12 @@ function walkContacts(prog, fn) {
 }
 function coilTags(prog) { const t = []; prog.rungs.forEach((r) => r.outputs.forEach((o) => { if (o.kind === 'coil' && o.tag) t.push(o.tag); })); return t; }
 /* Coil tags that are cleared when the PLC goes to STOP. Bits latched by OTL/OTU are retentive and keep their value (Lesson 7). */
-function clearedCoilTags(prog) { const keep = C().retentiveTags ? C().retentiveTags(prog) : []; return coilTags(prog).filter((t) => !keep.includes(t)); }
+function clearedCoilTags(prog) {
+  const keep = C().retentiveTags ? C().retentiveTags(prog) : [];
+  const resets = new Set();
+  prog.rungs.forEach((r) => r.outputs.forEach((o) => { if (o.kind === 'coil' && o.type === 'RES') resets.add(o.tag); }));
+  return coilTags(prog).filter((t) => !keep.includes(t) && !resets.has(t));
+}
 
 /* ---------- shared bits of UI ---------- */
 function holdable(btn, set) {
@@ -205,7 +211,18 @@ function ladderWidget(spec) {
     applyInputs();
     if (stepOnly) { paint(); return; }
     if (st.running) P = core.scanProgram(prog, bits, SCAN);
-    else { P = null; clearedCoilTags(prog).forEach((t) => { bits[t] = false; }); }   // STOP: OTE coils off; OTL/OTU bits stay (retentive)
+    else {
+      P = null; clearedCoilTags(prog).forEach((t) => { bits[t] = false; });   // STOP: OTE coils off; OTL/OTU bits stay (retentive)
+      const kept = core.stoppedTimerPower ? core.stoppedTimerPower(prog, bits) : null;
+      if (kept) {                                                               // Lesson 11 only: RTO retains; other timers clear
+        prog.rungs.forEach((r) => r.outputs.forEach((o) => {
+          if (o.kind !== 'timer' || !o.tag) return;
+          bits[o.tag + '.EN'] = false; bits[o.tag + '.TT'] = false;
+          if (o.type !== 'RTO') { bits[o.tag + '.ACC'] = 0; bits[o.tag + '.DN'] = false; }
+        }));
+        P = kept;
+      }
+    }
     paint();
   }
   render();
